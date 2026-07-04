@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-vino: #831f16;
+  --color-brand-azul-claro: #1f92cc;
+  --color-brand-dorado: #e2c996;
+  --color-brand-oscuro: #1f1939;
+  --color-brand-azul-gris: #3f496b;
+  --color-brand-crema: #ece7e1;
+  --color-brand-gris: #8a8c9d;
+  --color-brand-cafe: #a1805e;
+  --color-brand-vino-vivo: #a21916;
+  
+  --font-display: "Playfair Display", "Geist Sans", "Inter", sans-serif;
+  --font-mono: "Fira Code", "JetBrains Mono", monospace;
+}
+
+@layer base {
+  body {
+    background-color: #ece7e1;
+    color: #1f1939;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Custom scrollbars for high fidelity */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1ede9;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb {
+  background: #a1805e;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #831f16;
+}
+
+/* Print Styles for Fiscal Thermal Ticket */
+@media print {
+  /* Hide every element on the page */
+  body * {
+    visibility: hidden;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  /* Show only the receipt container and its children */
+  #printable-ticket, #printable-ticket * {
+    visibility: visible;
+  }
+  /* Position printable ticket cleanly on the paper roll */
+  #printable-ticket {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+  /* Remove page margin headers/footers in printer settings */
+  @page {
+    margin: 0;
+  }
+}
+
+

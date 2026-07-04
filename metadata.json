@@ -1,0 +1,6 @@
+{
+  "name": "Punto de Venta - Bodegas Delicia",
+  "description": "Punto de venta móvil de alta fidelidad para Bodegas Delicia, con soporte de venta por caja o pieza y promociones especiales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
