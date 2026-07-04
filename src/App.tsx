@@ -44,7 +44,9 @@ import {
   Wine,
   Store,
   FileText,
-  Lock
+  Lock,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 
 
@@ -249,10 +251,16 @@ export default function App() {
   const [inventoryFilter, setInventoryFilter] = useState<'all' | 'low' | 'empty'>('all');
   const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState<string>('all');
   const [showRegisterForm, setShowRegisterForm] = useState<boolean>(false);
+  const [showPromoRegisterForm, setShowPromoRegisterForm] = useState<boolean>(false);
+  const [showClientRegisterForm, setShowClientRegisterForm] = useState<boolean>(false);
+  const [inventorySubView, setInventorySubView] = useState<'stock' | 'promotions'>('stock');
   
   // Notification states
   const [receiptSuccess, setReceiptSuccess] = useState<SaleRecord | null>(null);
   const [errorNotif, setErrorNotif] = useState<string>('');
+  const [isSoundMuted, setIsSoundMuted] = useState<boolean>(() => {
+    return localStorage.getItem('delicia_sound_muted') === 'true';
+  });
 
   // Ticket-specific customization state variables with defaults and localStorage backup
   const [ticketBusinessName, setTicketBusinessName] = useState<string>(() => {
@@ -312,6 +320,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('ticket_logo', ticketLogo);
   }, [ticketLogo]);
+
+  useEffect(() => {
+    localStorage.setItem('delicia_sound_muted', isSoundMuted ? 'true' : 'false');
+  }, [isSoundMuted]);
 
   // Persist data inside localStorage whenever they modify
   useEffect(() => {
@@ -735,9 +747,54 @@ export default function App() {
     }
   };
 
+  // Play a highly polished, sober dual-tone chime ("Sonido Sileo") using native Web Audio API
+  const playNotificationSound = () => {
+    if (isSoundMuted) return;
+    try {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const ctx = new AudioContextClass();
+      
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      
+      // Warm low-pass filter to make the sound gentle, sober, and non-intrusive
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1100, ctx.currentTime);
+      
+      // Harmonious double chime: E5 (659.25 Hz) followed by A5 (880.00 Hz)
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(659.25, ctx.currentTime);
+      
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(880.00, ctx.currentTime + 0.055);
+      
+      // Sound envelope: sudden start, immediate very-low gain, fast decay
+      gainNode.gain.setValueAtTime(0, ctx.currentTime);
+      gainNode.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 0.02); // very soft 6% volume
+      gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4); // quick smooth fadeout
+      
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      
+      osc1.start(ctx.currentTime);
+      osc2.start(ctx.currentTime + 0.055);
+      
+      osc1.stop(ctx.currentTime + 0.45);
+      osc2.stop(ctx.currentTime + 0.45);
+    } catch (e) {
+      console.warn('Audio Context interaction deferred:', e);
+    }
+  };
+
   // Quick notifier
   const showError = (msg: string) => {
     setErrorNotif(msg);
+    playNotificationSound();
     setTimeout(() => {
       setErrorNotif('');
     }, 4500);
@@ -754,7 +811,68 @@ export default function App() {
   const isFixedLayout = activeView === 'venta' || activeView === 'inventario' || activeView === 'reportes';
 
   return (
-    <div className={`${isFixedLayout ? 'md:h-screen md:overflow-hidden min-h-screen' : 'min-h-screen'} ${activeView === 'dashboard' ? 'bg-[#0f111a] text-[#ece7e1]' : 'bg-[#ece7e1] text-[#1f1939]'} flex flex-col font-sans transition-colors duration-200 pb-2`}>
+    <div className={`${isFixedLayout ? 'md:h-screen md:overflow-hidden min-h-screen' : 'min-h-screen'} ${activeView === 'dashboard' ? 'bg-[#0f111a] text-[#ece7e1]' : 'bg-[#ece7e1] text-[#1f1939]'} flex flex-col font-sans transition-colors duration-200 pb-2 relative`}>
+      {/* Elegant, sober, fixed system notification that slides in and does not bounce */}
+      {errorNotif && (
+        <div className="fixed top-5 right-5 z-[9999] max-w-sm w-[calc(100vw-40px)] bg-[#fbfaf8] border border-brand-dorado/35 shadow-xl p-3.5 flex items-start gap-3 transition-all duration-300 animate-in fade-in slide-in-from-top-4">
+          <div className="p-1 rounded-none bg-brand-vino/5 border border-brand-vino/20 text-brand-vino shrink-0">
+            <AlertTriangle className="w-4 h-4 stroke-[2.2]" />
+          </div>
+          <div className="flex-grow min-w-0">
+            <h5 className="font-display font-bold text-[10px] uppercase text-brand-vino tracking-widest leading-none">Aviso del Sistema</h5>
+            <p className="text-[11px] font-bold text-brand-oscuro mt-1.5 leading-relaxed font-sans">{errorNotif}</p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Elegant sound mute/unmute control */}
+            <button
+              type="button"
+              onClick={() => {
+                const nextMute = !isSoundMuted;
+                setIsSoundMuted(nextMute);
+                // If unmuting, play a small confirmation tone so they hear the "Sileo" tone
+                if (!nextMute) {
+                  setTimeout(() => {
+                    // Temporarily bypass the state check for immediate feedback
+                    try {
+                      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+                      if (!AudioContextClass) return;
+                      const ctx = new AudioContextClass();
+                      const osc = ctx.createOscillator();
+                      const gain = ctx.createGain();
+                      osc.type = 'sine';
+                      osc.frequency.setValueAtTime(783.99, ctx.currentTime); // G5 note
+                      gain.gain.setValueAtTime(0, ctx.currentTime);
+                      gain.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 0.02);
+                      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+                      osc.connect(gain);
+                      gain.connect(ctx.destination);
+                      osc.start(ctx.currentTime);
+                      osc.stop(ctx.currentTime + 0.22);
+                    } catch (e) {}
+                  }, 50);
+                }
+              }}
+              className="text-brand-gris/60 hover:text-brand-vino cursor-pointer transition-colors p-1 flex items-center justify-center"
+              title={isSoundMuted ? "Activar Sonido Sileo" : "Silenciar Notificaciones"}
+            >
+              {isSoundMuted ? (
+                <VolumeX className="w-4 h-4" />
+              ) : (
+                <Volume2 className="w-4 h-4" />
+              )}
+            </button>
+            <button 
+              type="button" 
+              onClick={() => setErrorNotif('')}
+              className="text-brand-gris/60 hover:text-brand-vino cursor-pointer transition-colors shrink-0 p-1 flex items-center justify-center"
+              title="Cerrar aviso"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header bar */}
       <Header strictMode={strictMode} setStrictMode={setStrictMode} currentUser="Anasol" />
 
@@ -788,13 +906,7 @@ export default function App() {
           : 'max-w-full px-2 py-2.5 space-y-3'
       } flex-grow w-full`}>
         
-        {/* Urgent Alerts or errors block */}
-        {errorNotif && (
-          <div className="bg-brand-vino text-white p-3 rounded-xl flex items-center gap-3 shadow-md border-l-4 border-brand-dorado animate-bounce">
-            <AlertTriangle className="w-5 h-5 text-brand-dorado shrink-0" />
-            <p className="text-sm font-semibold">{errorNotif}</p>
-          </div>
-        )}
+        {/* Urgent Alerts or errors block removed from layout flow to prevent shifting */}
 
         {/* Dynamic Navigation Module Title / Return Bar */}
         {activeView !== 'dashboard' && (
@@ -1569,366 +1681,717 @@ export default function App() {
           );
         })()}
 
-        {/* 4. INVENTARIO VIEW (Control de Stock Táctil) */}
+        {/* 4. INVENTARIO VIEW (Control de Stock Táctil / Promociones) */}
         {activeView === 'inventario' && (() => {
           const filteredProductsByCategory = products.filter(p => 
             inventoryCategoryFilter === 'all' || p.category.toLowerCase() === inventoryCategoryFilter.toLowerCase()
           );
 
-          return (
-            <div className="space-y-2">
-              {/* Resumen de Inventario Banners */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setInventoryFilter('all')}
-                  className={`text-left p-2.5 rounded-none border transition-all cursor-pointer flex items-center justify-between shadow-xs ${
-                    inventoryFilter === 'all'
-                      ? 'bg-brand-vino border-brand-vino text-white'
-                      : 'bg-white border-brand-dorado/20 hover:bg-brand-crema/10 text-brand-oscuro'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Database className={`w-4 h-4 ${inventoryFilter === 'all' ? 'text-brand-dorado' : 'text-brand-vino'}`} />
-                    <div>
-                      <span className={`block text-[10px] font-black uppercase tracking-wider ${inventoryFilter === 'all' ? 'text-brand-crema' : 'text-brand-gris'}`}>
-                        Total de Productos
-                      </span>
-                      <span className="text-[9px] block">Mostrar todo el catálogo</span>
-                    </div>
-                  </div>
-                  <span className={`font-mono font-black text-xs px-2 py-0.5 rounded-none ${inventoryFilter === 'all' ? 'bg-white/20 text-white' : 'bg-brand-crema text-brand-vino border border-brand-dorado/25'}`}>
-                    {filteredProductsByCategory.length}
-                  </span>
-                </button>
-                
-                <button
-                  type="button"
-                  onClick={() => setInventoryFilter('low')}
-                  className={`text-left p-2.5 rounded-none border transition-all cursor-pointer flex items-center justify-between shadow-xs ${
-                    inventoryFilter === 'low'
-                      ? 'bg-[#ff3b30] border-[#ff3b30] text-white'
-                      : 'bg-white border-brand-dorado/20 hover:bg-brand-crema/10 text-brand-oscuro'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Package className={`w-4 h-4 ${inventoryFilter === 'low' ? 'text-white' : 'text-orange-600 animate-pulse'}`} />
-                    <div>
-                      <span className={`block text-[10px] font-black uppercase tracking-wider ${inventoryFilter === 'low' ? 'text-white' : 'text-brand-gris'}`}>
-                        Bajo Stock (&lt; 10)
-                      </span>
-                      <span className="text-[9px] block">Productos por agotarse</span>
-                    </div>
-                  </div>
-                  <span className={`font-mono font-black text-xs px-2 py-0.5 rounded-none ${inventoryFilter === 'low' ? 'bg-white/20 text-white' : 'bg-orange-50 text-orange-600 border border-orange-200'}`}>
-                    {filteredProductsByCategory.filter(p => p.stockPiece > 0 && p.stockPiece < 10).length}
-                  </span>
-                </button>
+          const criticalStockProducts = products.filter(p => p.stockPiece < 5);
 
+          return (
+            <div className="space-y-3">
+              {/* Selector de Sub-Vista en Inventario (Stock vs Promociones) */}
+              <div className="flex border border-brand-dorado/20 bg-white p-1 gap-1 shadow-sm">
                 <button
                   type="button"
-                  onClick={() => setInventoryFilter('empty')}
-                  className={`text-left p-2.5 rounded-none border transition-all cursor-pointer flex items-center justify-between shadow-xs ${
-                    inventoryFilter === 'empty'
-                      ? 'bg-red-800 border-red-800 text-white'
-                      : 'bg-white border-brand-dorado/20 hover:bg-brand-crema/10 text-brand-oscuro'
+                  onClick={() => setInventorySubView('stock')}
+                  className={`flex-1 py-2 text-center text-[11px] font-black uppercase tracking-widest transition-all rounded-none cursor-pointer flex items-center justify-center gap-1.5 ${
+                    inventorySubView === 'stock'
+                      ? 'bg-brand-vino text-brand-dorado shadow'
+                      : 'text-brand-oscuro hover:bg-brand-crema/45'
                   }`}
                 >
-                  <div className="flex items-center gap-2">
-                    <X className={`w-4 h-4 ${inventoryFilter === 'empty' ? 'text-brand-dorado' : 'text-red-600'}`} />
-                    <div>
-                      <span className={`block text-[10px] font-black uppercase tracking-wider ${inventoryFilter === 'empty' ? 'text-white' : 'text-brand-gris'}`}>
-                        Productos Agotados
-                      </span>
-                      <span className="text-[9px] block">Sin inventario disponible</span>
-                    </div>
-                  </div>
-                  <span className={`font-mono font-black text-xs px-2 py-0.5 rounded-none ${inventoryFilter === 'empty' ? 'bg-white/20 text-white' : 'bg-red-50 text-red-600 border border-red-200'}`}>
-                    {filteredProductsByCategory.filter(p => p.stockPiece === 0).length}
-                  </span>
+                  <Package className="w-4 h-4" />
+                  Control de Stock e Inventario
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInventorySubView('promotions')}
+                  className={`flex-1 py-2 text-center text-[11px] font-black uppercase tracking-widest transition-all rounded-none cursor-pointer flex items-center justify-center gap-1.5 ${
+                    inventorySubView === 'promotions'
+                      ? 'bg-brand-vino text-brand-dorado shadow'
+                      : 'text-brand-oscuro hover:bg-brand-crema/45'
+                  }`}
+                >
+                  <Tag className="w-4 h-4" />
+                  Promociones y Descuentos Activos (% OFF)
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
-                
-                {/* Form column: 4 cols */}
-                {showRegisterForm && !strictMode && (
-                  <div className="lg:col-span-4 space-y-2">
-                    <div className="bg-white p-2.5 rounded-none border border-brand-dorado/20 shadow-xs animate-in slide-in-from-left-5 duration-200">
-                      <div className="flex items-center justify-between gap-1.5 mb-2 border-b border-brand-crema pb-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <PlusCircle className="w-4 h-4 text-brand-vino" />
-                          <h3 className="font-display font-extrabold text-[11px] uppercase text-brand-oscuro tracking-wide">
-                            Registrar Nuevo Producto
-                          </h3>
+              {inventorySubView === 'stock' ? (
+                <div className="space-y-2 animate-in fade-in duration-200">
+                  {/* Alerta de Stock Muy Bajo / Crítico (< 5 unidades) */}
+                  {criticalStockProducts.length > 0 && (
+                    <div className="bg-red-50 border border-red-500/30 p-2.5 flex items-center justify-between gap-3 shadow-xs rounded-none animate-in fade-in duration-200">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-red-600 animate-bounce shrink-0" />
+                        <div>
+                          <span className="block text-[10px] font-black uppercase tracking-wider text-red-800">
+                            ¡Alerta de Inventario Crítico (Menos de 5 Unidades)!
+                          </span>
+                          <span className="text-[9px] block text-red-700 font-medium">
+                            Se recomienda reabastecer de inmediato: {' '}
+                            <span className="font-extrabold">
+                              {criticalStockProducts.map(p => `${p.name} (${p.stockPiece} pzas)`).join(', ')}
+                            </span>
+                          </span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setShowRegisterForm(false)}
-                          className="text-brand-gris hover:text-brand-vino transition-colors cursor-pointer"
-                          title="Ocultar Formulario"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
                       </div>
-                      
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const formData = new FormData(e.currentTarget);
-                          const code = formData.get('pCode') as string;
-                          const name = formData.get('pName') as string;
-                          const category = formData.get('pCategory') as string;
-                          const pPiece = parseFloat(formData.get('pPricePiece') as string) || 0;
-                          const pBox = parseFloat(formData.get('pPriceBox') as string) || 0;
-                          const boxQty = parseInt(formData.get('pBoxQty') as string) || 12;
-                          const stockP = parseInt(formData.get('pStockPiece') as string) || 0;
-
-                          if (!name || !code) {
-                            showError("El código y nombre son obligatorios.");
-                            return;
-                          }
-
-                          const newProd: Product = {
-                            id: `prod-${Date.now()}`,
-                            code: code.toUpperCase().trim(),
-                            name: name.toUpperCase().trim(),
-                            category,
-                            pricePiece: pPiece,
-                            priceBox: pBox,
-                            boxQuantity: boxQty,
-                            stockPiece: stockP,
-                            stockBox: Math.floor(stockP / boxQty),
-                            colorTheme: CATEGORIES.find(c => c.id === category)?.color || '#1f1939'
-                          };
-
-                          setProducts(prev => [newProd, ...prev]);
-                          e.currentTarget.reset();
-                          showError(`¡Producto "${newProd.name}" registrado con éxito!`);
-                        }}
-                        className="space-y-2 text-[11px]"
-                      >
-                        <div>
-                          <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Código / Clave (Único)</label>
-                          <input required name="pCode" type="text" placeholder="Ej: V-005" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono uppercase" />
-                        </div>
-                        <div>
-                          <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Nombre del Producto</label>
-                          <input required name="pName" type="text" placeholder="Ej: MERMELADA DE FRESA" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold uppercase" />
-                        </div>
-                        <div>
-                          <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Categoría del Producto</label>
-                          <select name="pCategory" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold uppercase">
-                            {CATEGORIES.filter(c => c.id !== 'all').map(c => (
-                              <option key={c.id} value={c.id}>{c.name.toUpperCase()}</option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <div>
-                            <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Precio Pieza ($)</label>
-                            <input required name="pPricePiece" type="number" placeholder="Ej: 45" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono" />
-                          </div>
-                          <div>
-                            <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Precio Caja ($)</label>
-                            <input required name="pPriceBox" type="number" placeholder="Ej: 480" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono" />
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <div>
-                            <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Piezas por Caja</label>
-                            <input required name="pBoxQty" type="number" defaultValue="12" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono" />
-                          </div>
-                          <div>
-                            <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Stock Inicial (Pzas)</label>
-                            <input required name="pStockPiece" type="number" placeholder="Ej: 60" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono" />
-                          </div>
-                        </div>
-                        <button type="submit" className="w-full py-1.5 px-2 bg-brand-vino hover:bg-brand-vino-vivo text-brand-dorado rounded-none font-black uppercase tracking-wider text-[9px] transition-all cursor-pointer shadow border-b-2 border-brand-vino/50">
-                          Registrar Producto
-                        </button>
-                      </form>
+                      <span className="font-mono font-black text-[9px] px-2 py-0.5 bg-red-600 text-white animate-pulse rounded-none uppercase shrink-0 tracking-wider">
+                        {criticalStockProducts.length} Críticos
+                      </span>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Catalog & Stock Editor column: 8 or 12 cols */}
-                <div className={`${(showRegisterForm && !strictMode) ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-2 transition-all duration-300`}>
-                  <div className="bg-white p-2.5 rounded-none border border-brand-dorado/20 shadow-xs space-y-2">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <Database className="w-4 h-4 text-brand-vino" />
-                        <h3 className="font-display font-extrabold text-[11px] uppercase text-brand-oscuro tracking-wide">
-                          Control de Stock Táctil {inventoryFilter !== 'all' && <span className="text-brand-vino-vivo font-black">({inventoryFilter === 'low' ? 'Filtrado: Bajo Stock' : 'Filtrado: Agotados'})</span>}
-                        </h3>
-                        {!showRegisterForm && !strictMode && (
+                  {/* Resumen de Inventario Banners */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setInventoryFilter('all')}
+                      className={`text-left p-2.5 rounded-none border transition-all cursor-pointer flex items-center justify-between shadow-xs ${
+                        inventoryFilter === 'all'
+                          ? 'bg-brand-vino border-brand-vino text-white'
+                          : 'bg-white border-brand-dorado/20 hover:bg-brand-crema/10 text-brand-oscuro'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Database className={`w-4 h-4 ${inventoryFilter === 'all' ? 'text-brand-dorado' : 'text-brand-vino'}`} />
+                        <div>
+                          <span className={`block text-[10px] font-black uppercase tracking-wider ${inventoryFilter === 'all' ? 'text-brand-crema' : 'text-brand-gris'}`}>
+                            Total de Productos
+                          </span>
+                          <span className="text-[9px] block">Mostrar todo el catálogo</span>
+                        </div>
+                      </div>
+                      <span className={`font-mono font-black text-xs px-2 py-0.5 rounded-none ${inventoryFilter === 'all' ? 'bg-white/20 text-white' : 'bg-brand-crema text-brand-vino border border-brand-dorado/25'}`}>
+                        {filteredProductsByCategory.length}
+                      </span>
+                    </button>
+                    
+                    <button
+                      type="button"
+                      onClick={() => setInventoryFilter('low')}
+                      className={`text-left p-2.5 rounded-none border transition-all cursor-pointer flex items-center justify-between shadow-xs ${
+                        inventoryFilter === 'low'
+                          ? 'bg-[#ff3b30] border-[#ff3b30] text-white'
+                          : 'bg-white border-brand-dorado/20 hover:bg-brand-crema/10 text-brand-oscuro'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Package className={`w-4 h-4 ${inventoryFilter === 'low' ? 'text-white' : 'text-orange-600 animate-pulse'}`} />
+                        <div>
+                          <span className={`block text-[10px] font-black uppercase tracking-wider ${inventoryFilter === 'low' ? 'text-white' : 'text-brand-gris'}`}>
+                            Bajo Stock (&lt; 10)
+                          </span>
+                          <span className="text-[9px] block">Productos por agotarse</span>
+                        </div>
+                      </div>
+                      <span className={`font-mono font-black text-xs px-2 py-0.5 rounded-none ${inventoryFilter === 'low' ? 'bg-white/20 text-white' : 'bg-orange-50 text-orange-600 border border-orange-200'}`}>
+                        {filteredProductsByCategory.filter(p => p.stockPiece > 0 && p.stockPiece < 10).length}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setInventoryFilter('empty')}
+                      className={`text-left p-2.5 rounded-none border transition-all cursor-pointer flex items-center justify-between shadow-xs ${
+                        inventoryFilter === 'empty'
+                          ? 'bg-red-800 border-red-800 text-white'
+                          : 'bg-white border-brand-dorado/20 hover:bg-brand-crema/10 text-brand-oscuro'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <X className={`w-4 h-4 ${inventoryFilter === 'empty' ? 'text-brand-dorado' : 'text-red-600'}`} />
+                        <div>
+                          <span className={`block text-[10px] font-black uppercase tracking-wider ${inventoryFilter === 'empty' ? 'text-white' : 'text-brand-gris'}`}>
+                            Productos Agotados
+                          </span>
+                          <span className="text-[9px] block">Sin inventario disponible</span>
+                        </div>
+                      </div>
+                      <span className={`font-mono font-black text-xs px-2 py-0.5 rounded-none ${inventoryFilter === 'empty' ? 'bg-white/20 text-white' : 'bg-red-50 text-red-600 border border-red-200'}`}>
+                        {filteredProductsByCategory.filter(p => p.stockPiece === 0).length}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
+                    
+                    {/* Form column: 4 cols */}
+                    {showRegisterForm && !strictMode && (
+                      <div className="lg:col-span-4 space-y-2">
+                        <div className="bg-white p-2.5 rounded-none border border-brand-dorado/20 shadow-xs animate-in slide-in-from-left-5 duration-200">
+                          <div className="flex items-center justify-between gap-1.5 mb-2 border-b border-brand-crema pb-1.5">
+                            <div className="flex items-center gap-1.5">
+                              <PlusCircle className="w-4 h-4 text-brand-vino" />
+                              <h3 className="font-display font-extrabold text-[11px] uppercase text-brand-oscuro tracking-wide">
+                                Registrar Nuevo Producto
+                              </h3>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setShowRegisterForm(false)}
+                              className="text-brand-gris hover:text-brand-vino transition-colors cursor-pointer"
+                              title="Ocultar Formulario"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              const formData = new FormData(e.currentTarget);
+                              const code = formData.get('pCode') as string;
+                              const name = formData.get('pName') as string;
+                              const category = formData.get('pCategory') as string;
+                              const pPiece = parseFloat(formData.get('pPricePiece') as string) || 0;
+                              const pBox = parseFloat(formData.get('pPriceBox') as string) || 0;
+                              const boxQty = parseInt(formData.get('pBoxQty') as string) || 12;
+                              const stockP = parseInt(formData.get('pStockPiece') as string) || 0;
+
+                              if (!name || !code) {
+                                showError("El código y nombre son obligatorios.");
+                                return;
+                              }
+
+                              const newProd: Product = {
+                                id: `prod-${Date.now()}`,
+                                code: code.toUpperCase().trim(),
+                                name: name.toUpperCase().trim(),
+                                category,
+                                pricePiece: pPiece,
+                                priceBox: pBox,
+                                boxQuantity: boxQty,
+                                stockPiece: stockP,
+                                stockBox: Math.floor(stockP / boxQty),
+                                colorTheme: CATEGORIES.find(c => c.id === category)?.color || '#1f1939'
+                              };
+
+                              setProducts(prev => [newProd, ...prev]);
+                              e.currentTarget.reset();
+                              showError(`¡Producto "${newProd.name}" registrado con éxito!`);
+                            }}
+                            className="space-y-2 text-[11px]"
+                          >
+                            <div>
+                              <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Código / Clave (Único)</label>
+                              <input required name="pCode" type="text" placeholder="Ej: V-005" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono uppercase" />
+                            </div>
+                            <div>
+                              <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Nombre del Producto</label>
+                              <input required name="pName" type="text" placeholder="Ej: MERMELADA DE FRESA" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold uppercase" />
+                            </div>
+                            <div>
+                              <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Categoría del Producto</label>
+                              <select name="pCategory" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold uppercase">
+                                {CATEGORIES.filter(c => c.id !== 'all').map(c => (
+                                  <option key={c.id} value={c.id}>{c.name.toUpperCase()}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <div>
+                                <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Precio Pieza ($)</label>
+                                <input required name="pPricePiece" type="number" placeholder="Ej: 45" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono" />
+                              </div>
+                              <div>
+                                <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Precio Caja ($)</label>
+                                <input required name="pPriceBox" type="number" placeholder="Ej: 480" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono" />
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <div>
+                                <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Piezas por Caja</label>
+                                <input required name="pBoxQty" type="number" defaultValue="12" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono" />
+                              </div>
+                              <div>
+                                <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5 font-sans">Stock Inicial (Pzas)</label>
+                                <input required name="pStockPiece" type="number" placeholder="Ej: 60" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono" />
+                              </div>
+                            </div>
+                            <button type="submit" className="w-full py-1.5 px-2 bg-brand-vino hover:bg-brand-vino-vivo text-brand-dorado rounded-none font-black uppercase tracking-wider text-[9px] transition-all cursor-pointer shadow border-b-2 border-brand-vino/50">
+                              Registrar Producto
+                            </button>
+                          </form>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Catalog & Stock Editor column: 8 or 12 cols */}
+                    <div className={`${(showRegisterForm && !strictMode) ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-2 transition-all duration-300`}>
+                      <div className="bg-white p-2.5 rounded-none border border-brand-dorado/20 shadow-xs space-y-2">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Database className="w-4 h-4 text-brand-vino" />
+                            <h3 className="font-display font-extrabold text-[11px] uppercase text-brand-oscuro tracking-wide">
+                              Control de Stock Táctil {inventoryFilter !== 'all' && <span className="text-brand-vino-vivo font-black">({inventoryFilter === 'low' ? 'Filtrado: Bajo Stock' : 'Filtrado: Agotados'})</span>}
+                            </h3>
+                            {!showRegisterForm && !strictMode && (
+                              <button
+                                type="button"
+                                onClick={() => setShowRegisterForm(true)}
+                                className="ml-2 px-2 py-0.5 bg-brand-vino hover:bg-brand-vino-vivo text-brand-crema hover:text-white border border-brand-vino font-black text-[9px] uppercase tracking-wider rounded-none flex items-center gap-1 transition-all cursor-pointer"
+                              >
+                                <PlusCircle className="w-3 h-3" />
+                                <span>Registrar Producto</span>
+                              </button>
+                            )}
+                            {strictMode && (
+                              <span className="ml-2 bg-brand-crema border border-brand-dorado text-brand-vino font-extrabold text-[8px] uppercase tracking-wider px-2.5 py-1 rounded-none shadow-xs">
+                                MODO VISTA: El control de stock está bloqueado para cajeros
+                              </span>
+                            )}
+                          </div>
+                          
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 w-full sm:w-auto">
+                            {/* Selector de Categoría para Inventario */}
+                            <div className="relative w-full sm:w-44">
+                              <select
+                                value={inventoryCategoryFilter}
+                                onChange={(e) => setInventoryCategoryFilter(e.target.value)}
+                                className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none text-[10px] focus:ring-1 focus:ring-brand-vino outline-none font-black uppercase text-brand-vino cursor-pointer"
+                              >
+                                <option value="all">📁 TODAS LAS CATEGORÍAS</option>
+                                {CATEGORIES.filter(c => c.id !== 'all').map(c => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.name.toUpperCase()}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            {/* Rapid Search */}
+                            <div className="relative w-full sm:w-48">
+                              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-brand-gris" />
+                              <input
+                                type="text"
+                                placeholder="Buscar producto o código..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full pl-7 pr-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none text-[11px] focus:ring-1 focus:ring-brand-vino outline-none font-medium"
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="overflow-auto max-h-[calc(100vh-270px)] rounded-none border border-brand-crema">
+                          <table className="w-full text-left border-collapse text-[11px]">
+                            <thead>
+                              <tr className="bg-brand-crema/60 text-brand-vino font-black uppercase tracking-wider border-b border-brand-dorado/20">
+                                <th className="p-1.5">Código</th>
+                                <th className="p-1.5">Producto</th>
+                                <th className="p-1.5">Categoría</th>
+                                <th className="p-1.5 text-center">Pieza ($)</th>
+                                <th className="p-1.5 text-center">Caja ($)</th>
+                                <th className="p-1.5 text-center">Existencias (Pzas)</th>
+                                <th className="p-1.5 text-center">Stock Caja</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-brand-crema/30 font-medium">
+                              {filteredProductsByCategory
+                                .filter(prod => {
+                                  const matchesSearch = prod.name.toLowerCase().includes(searchQuery.toLowerCase()) || prod.code.toLowerCase().includes(searchQuery.toLowerCase());
+                                  if (!matchesSearch) return false;
+
+                                  if (inventoryFilter === 'low') {
+                                    return prod.stockPiece > 0 && prod.stockPiece < 10;
+                                  }
+                                  if (inventoryFilter === 'empty') {
+                                    return prod.stockPiece <= 0;
+                                  }
+                                  return true;
+                                })
+                                .map((prod) => {
+                                  const isAgotado = prod.stockPiece <= 0;
+                                  const isBajoStock = prod.stockPiece > 0 && prod.stockPiece < 10;
+
+                                  const rowBgClass = isAgotado 
+                                    ? 'bg-red-700 hover:bg-red-800 text-white border-b border-red-800' 
+                                    : isBajoStock 
+                                    ? 'bg-[#ff3b30] hover:bg-[#e0342a] text-white border-b border-[#e0342a]' 
+                                    : 'hover:bg-brand-crema/20 text-brand-oscuro border-b border-brand-crema/30';
+
+                                  return (
+                                    <tr key={prod.id} className={`${rowBgClass} transition-colors`}>
+                                      <td className={`p-1.5 font-mono font-black ${isAgotado || isBajoStock ? 'text-brand-dorado' : 'text-brand-gris'}`}>
+                                        {prod.code}
+                                      </td>
+                                      <td className="p-1.5 font-bold">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          {prod.stockPiece < 5 && (
+                                            <AlertTriangle 
+                                              className={`w-3.5 h-3.5 ${isAgotado || isBajoStock ? 'text-white' : 'text-red-600'} shrink-0 animate-pulse`} 
+                                              title="¡Stock crítico! Menos de 5 unidades" 
+                                            />
+                                          )}
+                                          <span>{prod.name}</span>
+                                          {isAgotado && (
+                                            <span className="bg-white/20 text-brand-dorado border border-white/25 font-black uppercase text-[7px] px-1 py-0.2 rounded-none tracking-widest animate-pulse">
+                                              AGOTADO
+                                            </span>
+                                          )}
+                                          {isBajoStock && (
+                                            <span className="bg-white/20 text-white font-black uppercase text-[7px] px-1 py-0.2 rounded-none tracking-widest">
+                                              CRÍTICO
+                                            </span>
+                                          )}
+                                        </div>
+                                      </td>
+                                      <td className={`p-1.5 uppercase text-[9px] font-black ${isAgotado || isBajoStock ? 'text-white/80' : 'text-brand-gris'}`}>
+                                        {prod.category}
+                                      </td>
+                                      <td className="p-1.5 text-center font-mono">${prod.pricePiece.toFixed(2)}</td>
+                                      <td className="p-1.5 text-center font-mono">${prod.priceBox.toFixed(2)}</td>
+                                      <td className="p-1.5 text-center">
+                                        {strictMode ? (
+                                          <span className="font-mono font-bold text-[11px]">{prod.stockPiece}</span>
+                                        ) : (
+                                          <div className="flex items-center justify-center gap-1.5">
+                                            <button
+                                              onClick={() => {
+                                                setProducts(prev => prev.map(p => {
+                                                  if (p.id === prod.id) {
+                                                    const newStock = Math.max(0, p.stockPiece - 1);
+                                                    return { ...p, stockPiece: newStock, stockBox: Math.floor(newStock / p.boxQuantity) };
+                                                  }
+                                                  return p;
+                                                }));
+                                              }}
+                                              className={`w-4.5 h-4.5 rounded-none flex items-center justify-center font-black text-[11px] cursor-pointer active:scale-90 transition-all ${
+                                                isAgotado || isBajoStock 
+                                                  ? 'bg-white/20 text-white hover:bg-white/35' 
+                                                  : 'bg-brand-crema hover:bg-[#ff3b30] hover:text-white'
+                                              }`}
+                                            >
+                                              -
+                                            </button>
+                                            <span className="font-mono font-bold w-5 text-center text-[11px]">{prod.stockPiece}</span>
+                                            <button
+                                              onClick={() => {
+                                                setProducts(prev => prev.map(p => {
+                                                  if (p.id === prod.id) {
+                                                    const newStock = p.stockPiece + 1;
+                                                    return { ...p, stockPiece: newStock, stockBox: Math.floor(newStock / p.boxQuantity) };
+                                                  }
+                                                  return p;
+                                                }));
+                                              }}
+                                              className={`w-4.5 h-4.5 rounded-none flex items-center justify-center font-black text-[11px] cursor-pointer active:scale-90 transition-all ${
+                                                isAgotado || isBajoStock 
+                                                  ? 'bg-white/20 text-white hover:bg-white/35' 
+                                                  : 'bg-brand-crema hover:bg-emerald-100 hover:text-emerald-600'
+                                              }`}
+                                            >
+                                              +
+                                            </button>
+                                          </div>
+                                        )}
+                                      </td>
+                                      <td className={`p-1.5 text-center font-mono font-bold ${isAgotado || isBajoStock ? 'text-white/85' : 'text-brand-gris'}`}>
+                                        {prod.stockBox} cjs
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              ) : (
+                /* SECCIÓN DE PROMOCIONES Y DESCUENTOS ACTIVOS */
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 animate-in fade-in duration-200">
+                  {/* Formulario de registro de promociones en lado izquierdo */}
+                  {!strictMode && showPromoRegisterForm ? (
+                    <div className="lg:col-span-4 space-y-2 animate-in slide-in-from-left-5 duration-200">
+                      <div className="bg-white p-3 rounded-none border border-brand-dorado/20 shadow-xs">
+                        <div className="flex items-center justify-between gap-1.5 mb-2.5 border-b border-brand-crema pb-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <Percent className="w-4 h-4 text-brand-vino" />
+                            <h3 className="font-display font-extrabold text-[11px] uppercase text-brand-oscuro tracking-wide">
+                              Registrar Nueva Promoción
+                            </h3>
+                          </div>
                           <button
                             type="button"
-                            onClick={() => setShowRegisterForm(true)}
-                            className="ml-2 px-2 py-0.5 bg-brand-vino hover:bg-brand-vino-vivo text-brand-crema hover:text-white border border-brand-vino font-black text-[9px] uppercase tracking-wider rounded-none flex items-center gap-1 transition-all cursor-pointer"
+                            onClick={() => setShowPromoRegisterForm(false)}
+                            className="text-brand-gris hover:text-brand-vino transition-colors cursor-pointer"
+                            title="Ocultar Formulario"
                           >
-                            <PlusCircle className="w-3 h-3" />
-                            <span>Registrar Producto</span>
+                            <X className="w-3.5 h-3.5" />
                           </button>
-                        )}
-                        {strictMode && (
-                          <span className="ml-2 bg-brand-crema border border-brand-dorado text-brand-vino font-extrabold text-[8px] uppercase tracking-wider px-2.5 py-1 rounded-none shadow-xs">
-                            MODO VISTA: El control de stock está bloqueado para cajeros
-                          </span>
-                        )}
-                      </div>
-                      
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 w-full sm:w-auto">
-                        {/* Selector de Categoría para Inventario */}
-                        <div className="relative w-full sm:w-44">
-                          <select
-                            value={inventoryCategoryFilter}
-                            onChange={(e) => setInventoryCategoryFilter(e.target.value)}
-                            className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none text-[10px] focus:ring-1 focus:ring-brand-vino outline-none font-black uppercase text-brand-vino cursor-pointer"
-                          >
-                            <option value="all">📁 TODAS LAS CATEGORÍAS</option>
-                            {CATEGORIES.filter(c => c.id !== 'all').map(c => (
-                              <option key={c.id} value={c.id}>
-                                {c.name.toUpperCase()}
-                              </option>
-                            ))}
-                          </select>
                         </div>
 
-                        {/* Rapid Search */}
-                        <div className="relative w-full sm:w-48">
-                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-brand-gris" />
-                          <input
-                            type="text"
-                            placeholder="Buscar producto o código..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-7 pr-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none text-[11px] focus:ring-1 focus:ring-brand-vino outline-none font-medium"
-                          />
-                        </div>
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const formData = new FormData(e.currentTarget);
+                            const name = formData.get('promoName') as string;
+                            const description = formData.get('promoDesc') as string;
+                            const type = formData.get('promoType') as 'seasonal' | 'special_combo' | 'bulk_discount';
+                            const discountPercentage = parseFloat(formData.get('promoDiscount') as string) || 0;
+                            const targetType = formData.get('targetType') as 'category' | 'product';
+                            const targetCategory = targetType === 'category' ? (formData.get('promoCategory') as string) : undefined;
+                            const targetProductCode = targetType === 'product' ? (formData.get('promoProduct') as string) : undefined;
+                            const colorOption = formData.get('promoColor') as string;
+
+                            if (!name.trim() || !description.trim() || discountPercentage <= 0) {
+                              showError("El nombre, descripción y descuento válido son requeridos.");
+                              return;
+                            }
+
+                            const newPromo: Promotion = {
+                              id: `promo-${Date.now()}`,
+                              name: name.trim(),
+                              description: description.trim(),
+                              type,
+                              discountPercentage,
+                              targetCategory,
+                              targetProductCode,
+                              isActive: true,
+                              bannerColor: colorOption
+                            };
+
+                            setPromotions(prev => [newPromo, ...prev]);
+                            e.currentTarget.reset();
+                            setShowPromoRegisterForm(false);
+                            showError(`¡Promoción "${newPromo.name}" registrada con éxito!`);
+                          }}
+                          className="space-y-2 text-[11px]"
+                        >
+                          <div>
+                            <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Nombre de la Promoción</label>
+                            <input required name="promoName" type="text" placeholder="Ej: Especial de Verano Salsas" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold uppercase" />
+                          </div>
+
+                          <div>
+                            <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Descripción de la Oferta</label>
+                            <textarea required name="promoDesc" rows={2} placeholder="Ej: 10% de descuento automático en todas las salsas por pieza." className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-medium text-[10px]" />
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <div>
+                              <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Tipo de Regla</label>
+                              <select name="promoType" className="w-full px-1.5 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none text-[10px] focus:ring-1 focus:ring-brand-vino outline-none font-bold uppercase cursor-pointer">
+                                <option value="seasonal">🍁 Temporada</option>
+                                <option value="bulk_discount">📦 Al Mayoreo</option>
+                                <option value="special_combo">🍷 Combo Especial</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Descuento (% OFF)</label>
+                              <input required name="promoDiscount" type="number" min="1" max="99" defaultValue="10" className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono" />
+                            </div>
+                          </div>
+
+                          {/* Target Selectors */}
+                          <div className="space-y-2 border-t border-b border-brand-crema py-2">
+                            <div>
+                              <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Aplicar Descuento Por:</label>
+                              <select 
+                                name="targetType" 
+                                defaultValue="category"
+                                className="w-full px-1.5 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none text-[10px] focus:ring-1 focus:ring-brand-vino outline-none font-bold uppercase cursor-pointer"
+                                onChange={(e) => {
+                                  // Simple selector to show/hide sections dynamically
+                                  const val = e.target.value;
+                                  const catDiv = document.getElementById('promo-cat-container');
+                                  const prodDiv = document.getElementById('promo-prod-container');
+                                  if (catDiv && prodDiv) {
+                                    if (val === 'category') {
+                                      catDiv.style.display = 'block';
+                                      prodDiv.style.display = 'none';
+                                    } else {
+                                      catDiv.style.display = 'none';
+                                      prodDiv.style.display = 'block';
+                                    }
+                                  }
+                                }}
+                              >
+                                <option value="category">📂 Categoría Completa</option>
+                                <option value="product">🏷️ Un Producto Específico</option>
+                              </select>
+                            </div>
+
+                            <div id="promo-cat-container">
+                              <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Seleccionar Categoría Destino</label>
+                              <select name="promoCategory" className="w-full px-1.5 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none text-[10px] focus:ring-1 focus:ring-brand-vino outline-none font-bold uppercase cursor-pointer">
+                                {CATEGORIES.filter(c => c.id !== 'all').map(c => (
+                                  <option key={c.id} value={c.id}>{c.name.toUpperCase()}</option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div id="promo-prod-container" style={{ display: 'none' }}>
+                              <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Seleccionar Producto Destino</label>
+                              <select name="promoProduct" className="w-full px-1.5 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none text-[10px] focus:ring-1 focus:ring-brand-vino outline-none font-bold uppercase cursor-pointer">
+                                {products.map(p => (
+                                  <option key={p.id} value={p.code}>{p.code} - {p.name}</option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[8px] font-black uppercase text-brand-vino mb-1">Color Temático de Tarjeta</label>
+                            <select name="promoColor" className="w-full px-1.5 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none text-[10px] focus:ring-1 focus:ring-brand-vino outline-none font-bold uppercase cursor-pointer">
+                              <option value="#831f16">🍷 Vino Bodega (#831f16)</option>
+                              <option value="#1f92cc">💧 Azul Claro (#1f92cc)</option>
+                              <option value="#e2c996">👑 Dorado Real (#e2c996)</option>
+                              <option value="#3f496b">🌌 Azul Grisáceo (#3f496b)</option>
+                              <option value="#a21916">🔥 Vino Intenso (#a21916)</option>
+                              <option value="#a1805e">🪵 Café Madera (#a1805e)</option>
+                            </select>
+                          </div>
+
+                          <button type="submit" className="w-full py-1.5 px-2 bg-brand-vino hover:bg-brand-vino-vivo text-brand-dorado rounded-none font-black uppercase tracking-wider text-[9px] transition-all cursor-pointer shadow border-b-2 border-brand-vino/50 flex items-center justify-center gap-1">
+                            <PlusCircle className="w-3.5 h-3.5" />
+                            <span>Crear Promoción</span>
+                          </button>
+                        </form>
                       </div>
                     </div>
+                  ) : !strictMode && !showPromoRegisterForm ? null : (
+                    <div className="lg:col-span-12 p-3 bg-amber-500/10 border border-brand-dorado/30 text-brand-vino text-[11px] font-extrabold uppercase tracking-widest text-center">
+                      🔐 EL REGISTRO DE NUEVAS PROMOCIONES ESTÁ BLOQUEADO EN MODO VISTA (CAJEROS)
+                    </div>
+                  )}
 
-                    <div className="overflow-auto max-h-[calc(100vh-270px)] rounded-none border border-brand-crema">
-                      <table className="w-full text-left border-collapse text-[11px]">
-                        <thead>
-                          <tr className="bg-brand-crema/60 text-brand-vino font-black uppercase tracking-wider border-b border-brand-dorado/20">
-                            <th className="p-1.5">Código</th>
-                            <th className="p-1.5">Producto</th>
-                            <th className="p-1.5">Categoría</th>
-                            <th className="p-1.5 text-center">Pieza ($)</th>
-                            <th className="p-1.5 text-center">Caja ($)</th>
-                            <th className="p-1.5 text-center">Existencias (Pzas)</th>
-                            <th className="p-1.5 text-center">Stock Caja</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-brand-crema/30 font-medium">
-                          {filteredProductsByCategory
-                            .filter(prod => {
-                              const matchesSearch = prod.name.toLowerCase().includes(searchQuery.toLowerCase()) || prod.code.toLowerCase().includes(searchQuery.toLowerCase());
-                              if (!matchesSearch) return false;
+                  {/* Listado de Promociones a la Derecha */}
+                  <div className={`${(!strictMode && showPromoRegisterForm) ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-2 transition-all duration-300`}>
+                    <div className="bg-white p-3 rounded-none border border-brand-dorado/20 shadow-xs">
+                      <div className="flex items-center justify-between border-b border-brand-crema pb-1.5 mb-3">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <TicketCheck className="w-4 h-4 text-brand-vino" />
+                          <h3 className="font-display font-extrabold text-[11px] uppercase text-brand-oscuro tracking-wide">
+                            Campañas de Descuento Vigentes
+                          </h3>
+                          {!showPromoRegisterForm && !strictMode && (
+                            <button
+                              type="button"
+                              onClick={() => setShowPromoRegisterForm(true)}
+                              className="ml-2 px-2 py-0.5 bg-brand-vino hover:bg-brand-vino-vivo text-brand-crema hover:text-white border border-brand-vino font-black text-[9px] uppercase tracking-wider rounded-none flex items-center gap-1 transition-all cursor-pointer"
+                            >
+                              <PlusCircle className="w-3 h-3" />
+                              <span>Registrar Promoción</span>
+                            </button>
+                          )}
+                        </div>
+                        <span className="font-mono text-[9px] font-black text-brand-gris uppercase">
+                          {promotions.length} Promociones totales
+                        </span>
+                      </div>
 
-                              if (inventoryFilter === 'low') {
-                                return prod.stockPiece > 0 && prod.stockPiece < 10;
-                              }
-                              if (inventoryFilter === 'empty') {
-                                return prod.stockPiece <= 0;
-                              }
-                              return true;
-                            })
-                            .map((prod) => {
-                              const isAgotado = prod.stockPiece <= 0;
-                              const isBajoStock = prod.stockPiece > 0 && prod.stockPiece < 10;
+                      {promotions.length === 0 ? (
+                        <div className="text-center py-10 bg-brand-crema/10 border border-dashed border-brand-dorado/30">
+                          <Percent className="w-8 h-8 mx-auto mb-2 text-brand-gris opacity-40 animate-pulse" />
+                          <p className="text-xs font-black text-brand-oscuro uppercase">No hay promociones registradas</p>
+                          <p className="text-[9px] text-brand-gris mt-0.5">Presiona cambiar a Modo Administrador para registrar una nueva regla de descuento.</p>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {promotions.map((promo) => {
+                            const isCategory = !!promo.targetCategory;
+                            const targetLabel = isCategory 
+                              ? `Categoría: ${promo.targetCategory?.toUpperCase()}` 
+                              : `Cód. Producto: ${promo.targetProductCode?.toUpperCase()}`;
+                            
+                            const typeLabel = promo.type === 'seasonal' 
+                              ? 'Campaña de Temporada' 
+                              : promo.type === 'bulk_discount' 
+                              ? 'Descuento de Mayoreo' 
+                              : 'Combo Especial';
 
-                              const rowBgClass = isAgotado 
-                                ? 'bg-red-700 hover:bg-red-800 text-white border-b border-red-800' 
-                                : isBajoStock 
-                                ? 'bg-[#ff3b30] hover:bg-[#e0342a] text-white border-b border-[#e0342a]' 
-                                : 'hover:bg-brand-crema/20 text-brand-oscuro border-b border-brand-crema/30';
+                            const promoThemeColor = promo.bannerColor || '#831f16';
 
-                              return (
-                                <tr key={prod.id} className={`${rowBgClass} transition-colors`}>
-                                  <td className={`p-1.5 font-mono font-black ${isAgotado || isBajoStock ? 'text-brand-dorado' : 'text-brand-gris'}`}>
-                                    {prod.code}
-                                  </td>
-                                  <td className="p-1.5 font-bold">
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                      <span>{prod.name}</span>
-                                      {isAgotado && (
-                                        <span className="bg-white/20 text-brand-dorado border border-white/25 font-black uppercase text-[7px] px-1 py-0.2 rounded-none tracking-widest animate-pulse">
-                                          AGOTADO
-                                        </span>
-                                      )}
-                                      {isBajoStock && (
-                                        <span className="bg-white/20 text-white font-black uppercase text-[7px] px-1 py-0.2 rounded-none tracking-widest">
-                                          CRÍTICO
-                                        </span>
-                                      )}
-                                    </div>
-                                  </td>
-                                  <td className={`p-1.5 uppercase text-[9px] font-black ${isAgotado || isBajoStock ? 'text-white/80' : 'text-brand-gris'}`}>
-                                    {prod.category}
-                                  </td>
-                                  <td className="p-1.5 text-center font-mono">${prod.pricePiece.toFixed(2)}</td>
-                                  <td className="p-1.5 text-center font-mono">${prod.priceBox.toFixed(2)}</td>
-                                  <td className="p-1.5 text-center">
-                                    {strictMode ? (
-                                      <span className="font-mono font-bold text-[11px]">{prod.stockPiece}</span>
-                                    ) : (
-                                      <div className="flex items-center justify-center gap-1.5">
-                                        <button
-                                          onClick={() => {
-                                            setProducts(prev => prev.map(p => {
-                                              if (p.id === prod.id) {
-                                                const newStock = Math.max(0, p.stockPiece - 1);
-                                                return { ...p, stockPiece: newStock, stockBox: Math.floor(newStock / p.boxQuantity) };
-                                              }
-                                              return p;
-                                            }));
-                                          }}
-                                          className={`w-4.5 h-4.5 rounded-none flex items-center justify-center font-black text-[11px] cursor-pointer active:scale-90 transition-all ${
-                                            isAgotado || isBajoStock 
-                                              ? 'bg-white/20 text-white hover:bg-white/35' 
-                                              : 'bg-brand-crema hover:bg-[#ff3b30] hover:text-white'
-                                          }`}
-                                        >
-                                          -
-                                        </button>
-                                        <span className="font-mono font-bold w-5 text-center text-[11px]">{prod.stockPiece}</span>
-                                        <button
-                                          onClick={() => {
-                                            setProducts(prev => prev.map(p => {
-                                              if (p.id === prod.id) {
-                                                const newStock = p.stockPiece + 1;
-                                                return { ...p, stockPiece: newStock, stockBox: Math.floor(newStock / p.boxQuantity) };
-                                              }
-                                              return p;
-                                            }));
-                                          }}
-                                          className={`w-4.5 h-4.5 rounded-none flex items-center justify-center font-black text-[11px] cursor-pointer active:scale-90 transition-all ${
-                                            isAgotado || isBajoStock 
-                                              ? 'bg-white/20 text-white hover:bg-white/35' 
-                                              : 'bg-brand-crema hover:bg-emerald-100 hover:text-emerald-600'
-                                          }`}
-                                        >
-                                          +
-                                        </button>
-                                      </div>
-                                    )}
-                                  </td>
-                                  <td className={`p-1.5 text-center font-mono font-bold ${isAgotado || isBajoStock ? 'text-white/85' : 'text-brand-gris'}`}>
-                                    {prod.stockBox} cjs
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                        </tbody>
-                      </table>
+                            return (
+                              <div 
+                                key={promo.id} 
+                                className="border border-brand-dorado/35 bg-[#fbfaf8] hover:border-brand-dorado/60 transition-all flex flex-col justify-between p-3.5 relative"
+                              >
+                                <div>
+                                  {/* Upper bar: Discount & Status */}
+                                  <div className="flex justify-between items-center gap-2 mb-2 pb-1.5 border-b border-brand-crema/50">
+                                    <span 
+                                      className="font-mono font-extrabold text-[9px] px-2 py-0.5 text-brand-vino border border-brand-vino/20 bg-brand-crema/30 uppercase tracking-widest"
+                                    >
+                                      {promo.discountPercentage}% OFF
+                                    </span>
+                                    
+                                    {/* Active Badge or Toggle */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setPromotions(prev => prev.map(p => {
+                                          if (p.id === promo.id) {
+                                            const updatedStatus = !p.isActive;
+                                            showError(`Promoción "${p.name}" ahora está ${updatedStatus ? 'ACTIVA' : 'INACTIVA'}`);
+                                            return { ...p, isActive: updatedStatus };
+                                          }
+                                          return p;
+                                        }));
+                                      }}
+                                      className={`px-2 py-0.5 font-sans font-extrabold text-[8px] uppercase tracking-wider cursor-pointer transition-all ${
+                                        promo.isActive 
+                                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-500/20' 
+                                          : 'bg-gray-50 text-gray-500 border border-gray-200'
+                                      }`}
+                                      title="Haz clic para cambiar estado"
+                                    >
+                                      ● {promo.isActive ? 'Activa' : 'Inactiva'}
+                                    </button>
+                                  </div>
+
+                                  {/* Refined Typography for Title */}
+                                  <h4 className="font-display font-bold text-[12.5px] uppercase text-brand-oscuro tracking-wide leading-tight mt-1">
+                                    {promo.name}
+                                  </h4>
+                                  <p className="text-[10px] text-brand-gris mt-1.5 leading-relaxed font-sans font-medium">
+                                    {promo.description}
+                                  </p>
+
+                                  {/* Elegant Tags */}
+                                  <div className="mt-3.5 flex flex-wrap gap-1.5 pt-2 border-t border-brand-crema/30">
+                                    <span className="bg-brand-crema/35 text-brand-vino border border-brand-dorado/20 font-mono text-[7.5px] font-bold px-2 py-0.5 uppercase tracking-wider">
+                                      {targetLabel}
+                                    </span>
+                                    <span className="bg-brand-crema/35 text-brand-cafe border border-brand-dorado/20 font-sans text-[7.5px] font-extrabold px-2 py-0.5 uppercase tracking-wider">
+                                      {typeLabel}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {!strictMode && (
+                                  <div className="mt-4 pt-2 border-t border-brand-crema/20 flex justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (confirm(`¿Estás seguro de eliminar la promoción "${promo.name}"?`)) {
+                                          setPromotions(prev => prev.filter(p => p.id !== promo.id));
+                                          showError("Promoción eliminada correctamente.");
+                                        }
+                                      }}
+                                      className="text-brand-gris/60 hover:text-brand-vino flex items-center gap-1 font-bold text-[8px] uppercase tracking-wider cursor-pointer transition-colors"
+                                    >
+                                      <Trash2 className="w-2.5 h-2.5" />
+                                      Eliminar
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
-
-              </div>
+              )}
             </div>
           );
         })()}
@@ -1939,107 +2402,130 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
               
               {/* Add Client Form */}
-              <div className="lg:col-span-4">
-                <div className="bg-white p-2.5 rounded-none border border-brand-dorado/20 shadow-xs space-y-2">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <UserPlus className="w-4 h-4 text-brand-vino" />
-                    <h3 className="font-display font-extrabold text-[11px] uppercase text-brand-oscuro tracking-wide">
-                      Registrar Nuevo Cliente
-                    </h3>
-                  </div>
-                  
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const formData = new FormData(e.currentTarget);
-                      const name = formData.get('cliName') as string;
-                      const phone = formData.get('cliPhone') as string;
-                      const email = formData.get('cliEmail') as string;
-                      const limit = parseFloat(formData.get('cliLimit') as string) || 0;
-
-                      if (!name.trim()) {
-                        showError("El nombre del cliente es requerido.");
-                        return;
-                      }
-
-                      const newCli: Client = {
-                        id: `cli-${Date.now()}`,
-                        name: name.trim(),
-                        phone: phone.trim() || 'Sin teléfono',
-                        email: email.trim() || undefined,
-                        totalPurchases: 0,
-                        loyaltyPoints: 0,
-                        creditLimit: limit,
-                        currentBalance: 0
-                      };
-
-                      setClients(prev => [newCli, ...prev]);
-                      e.currentTarget.reset();
-                      showError(`¡Cliente "${newCli.name}" registrado correctamente!`);
-                    }}
-                    className="space-y-2 text-[11px]"
-                  >
-                    <div>
-                      <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Nombre Completo</label>
-                      <input
-                        required
-                        name="cliName"
-                        type="text"
-                        placeholder="Nombre del Cliente"
-                        className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold"
-                      />
+              {showClientRegisterForm && (
+                <div className="lg:col-span-4 animate-in slide-in-from-left-5 duration-200">
+                  <div className="bg-white p-2.5 rounded-none border border-brand-dorado/20 shadow-xs space-y-2">
+                    <div className="flex items-center justify-between gap-1.5 mb-1 border-b border-brand-crema pb-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <UserPlus className="w-4 h-4 text-brand-vino" />
+                        <h3 className="font-display font-extrabold text-[11px] uppercase text-brand-oscuro tracking-wide">
+                          Registrar Nuevo Cliente
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowClientRegisterForm(false)}
+                        className="text-brand-gris hover:text-brand-vino transition-colors cursor-pointer"
+                        title="Ocultar Formulario"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
+                    
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const formData = new FormData(e.currentTarget);
+                        const name = formData.get('cliName') as string;
+                        const phone = formData.get('cliPhone') as string;
+                        const email = formData.get('cliEmail') as string;
+                        const limit = parseFloat(formData.get('cliLimit') as string) || 0;
 
-                    <div>
-                      <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Teléfono Móvil</label>
-                      <input
-                        name="cliPhone"
-                        type="tel"
-                        placeholder="Ej. 2221234567"
-                        className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold"
-                      />
-                    </div>
+                        if (!name.trim()) {
+                          showError("El nombre del cliente es requerido.");
+                          return;
+                        }
 
-                    <div>
-                      <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Correo Electrónico (Opcional)</label>
-                      <input
-                        name="cliEmail"
-                        type="email"
-                        placeholder="cliente@delicia.com"
-                        className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold"
-                      />
-                    </div>
+                        const newCli: Client = {
+                          id: `cli-${Date.now()}`,
+                          name: name.trim(),
+                          phone: phone.trim() || 'Sin teléfono',
+                          email: email.trim() || undefined,
+                          totalPurchases: 0,
+                          loyaltyPoints: 0,
+                          creditLimit: limit,
+                          currentBalance: 0
+                        };
 
-                    <div>
-                      <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Límite de Crédito ($)</label>
-                      <input
-                        name="cliLimit"
-                        type="number"
-                        placeholder="Ej. 5000"
-                        defaultValue="3000"
-                        className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono"
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full py-1.5 px-2 bg-brand-vino hover:bg-brand-vino-vivo text-brand-dorado rounded-none font-black uppercase tracking-wider text-[9px] transition-all cursor-pointer shadow border-b-2 border-brand-vino/50"
+                        setClients(prev => [newCli, ...prev]);
+                        e.currentTarget.reset();
+                        setShowClientRegisterForm(false);
+                        showError(`¡Cliente "${newCli.name}" registrado correctamente!`);
+                      }}
+                      className="space-y-2 text-[11px]"
                     >
-                      Registrar Cliente
-                    </button>
-                  </form>
+                      <div>
+                        <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Nombre Completo</label>
+                        <input
+                          required
+                          name="cliName"
+                          type="text"
+                          placeholder="Nombre del Cliente"
+                          className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Teléfono Móvil</label>
+                        <input
+                          name="cliPhone"
+                          type="tel"
+                          placeholder="Ej. 2221234567"
+                          className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Correo Electrónico (Opcional)</label>
+                        <input
+                          name="cliEmail"
+                          type="email"
+                          placeholder="cliente@delicia.com"
+                          className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[8px] font-black uppercase text-brand-vino mb-0.5">Límite de Crédito ($)</label>
+                        <input
+                          name="cliLimit"
+                          type="number"
+                          placeholder="Ej. 5000"
+                          defaultValue="3000"
+                          className="w-full px-2 py-1 bg-brand-crema/40 border border-brand-dorado/20 rounded-none focus:ring-1 focus:ring-brand-vino outline-none font-bold font-mono"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full py-1.5 px-2 bg-brand-vino hover:bg-brand-vino-vivo text-brand-dorado rounded-none font-black uppercase tracking-wider text-[9px] transition-all cursor-pointer shadow border-b-2 border-brand-vino/50"
+                      >
+                        Registrar Cliente
+                      </button>
+                    </form>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Clients Search & Cards: 8 cols */}
-              <div className="lg:col-span-8 space-y-2">
+              <div className={`${showClientRegisterForm ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-2 transition-all duration-300`}>
                 <div className="bg-white p-2.5 rounded-none border border-brand-dorado/20 shadow-xs space-y-2">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <Users className="w-4 h-4 text-brand-vino" />
                       <h3 className="font-display font-extrabold text-[11px] uppercase text-brand-oscuro tracking-wide">
                         Lista de Clientes Frecuentes
                       </h3>
+                      {!showClientRegisterForm && (
+                        <button
+                          type="button"
+                          onClick={() => setShowClientRegisterForm(true)}
+                          className="ml-2 px-2 py-0.5 bg-brand-vino hover:bg-brand-vino-vivo text-brand-crema hover:text-white border border-brand-vino font-black text-[9px] uppercase tracking-wider rounded-none flex items-center gap-1 transition-all cursor-pointer animate-fade-in"
+                        >
+                          <UserPlus className="w-3 h-3" />
+                          <span>Registrar Cliente</span>
+                        </button>
+                      )}
                     </div>
                     {/* Search client */}
                     <div className="relative max-w-xs w-full">
