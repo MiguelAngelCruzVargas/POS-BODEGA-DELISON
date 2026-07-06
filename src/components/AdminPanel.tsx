@@ -20,6 +20,7 @@ import {
   Image as ImageIcon 
 } from 'lucide-react';
 import { CATEGORIES } from '../data/mockData';
+import ConfirmDialog from './ConfirmDialog';
 
 interface AdminPanelProps {
   products: Product[];
@@ -46,6 +47,14 @@ interface AdminPanelProps {
   setTicketFooterMessage: (val: string) => void;
   ticketLogo: string;
   setTicketLogo: (val: string) => void;
+  ticketPaperSize: string;
+  setTicketPaperSize: (val: string) => void;
+  printerConnectionType: string;
+  setPrinterConnectionType: (val: string) => void;
+  printerIpAddress: string;
+  setPrinterIpAddress: (val: string) => void;
+  printerPort: string;
+  setPrinterPort: (val: string) => void;
 }
 
 export default function AdminPanel({
@@ -71,9 +80,18 @@ export default function AdminPanel({
   setTicketFooterMessage,
   ticketLogo,
   setTicketLogo,
+  ticketPaperSize,
+  setTicketPaperSize,
+  printerConnectionType,
+  setPrinterConnectionType,
+  printerIpAddress,
+  setPrinterIpAddress,
+  printerPort,
+  setPrinterPort,
 }: AdminPanelProps) {
   const [activeTab, setActiveTab] = useState<'products' | 'promotions' | 'ticket_config'>('products');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   // Product Form state
   const [pName, setPName] = useState('');
@@ -150,7 +168,7 @@ export default function AdminPanel({
           </h2>
         </div>
         <button
-          onClick={onResetDatabase}
+          onClick={() => setConfirmReset(true)}
           className="text-[9px] font-black uppercase text-brand-dorado hover:text-white bg-white/10 hover:bg-white/25 px-2 py-0.5 rounded-none transition-all flex items-center gap-1 cursor-pointer"
         >
           <RefreshCw className="w-2.5 h-2.5" /> Restaurar Base de Datos
@@ -441,6 +459,56 @@ export default function AdminPanel({
                   />
                 </div>
 
+                <div>
+                  <label className="block text-[8px] font-black text-brand-oscuro uppercase tracking-wider mb-0.5">Ancho de Papel (Ticket)</label>
+                  <select
+                    value={ticketPaperSize}
+                    onChange={(e) => setTicketPaperSize(e.target.value)}
+                    className="w-full bg-white border border-brand-dorado/30 rounded-none px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-brand-vino/50 font-bold text-brand-oscuro cursor-pointer"
+                  >
+                    <option value="80mm">80 mm (Estándar Epson)</option>
+                    <option value="58mm">58 mm (Compacto Térmico)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[8px] font-black text-brand-oscuro uppercase tracking-wider mb-0.5">Conexión de Impresora</label>
+                  <select
+                    value={printerConnectionType}
+                    onChange={(e) => setPrinterConnectionType(e.target.value)}
+                    className="w-full bg-white border border-brand-dorado/30 rounded-none px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-brand-vino/50 font-bold text-brand-oscuro cursor-pointer"
+                  >
+                    <option value="browser">Diálogo del Sistema (Browser Print)</option>
+                    <option value="network">Impresora de Red (Wi-Fi/Ethernet IP)</option>
+                    <option value="bluetooth">Impresora Bluetooth (Vía BLE/SPP)</option>
+                  </select>
+                </div>
+
+                {printerConnectionType === 'network' && (
+                  <>
+                    <div>
+                      <label className="block text-[8px] font-black text-brand-oscuro uppercase tracking-wider mb-0.5">Dirección IP Impresora</label>
+                      <input
+                        type="text"
+                        value={printerIpAddress}
+                        onChange={(e) => setPrinterIpAddress(e.target.value)}
+                        placeholder="192.168.1.100"
+                        className="w-full bg-white border border-brand-dorado/30 rounded-none px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-brand-vino/50 font-mono text-brand-oscuro"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[8px] font-black text-brand-oscuro uppercase tracking-wider mb-0.5">Puerto de Red</label>
+                      <input
+                        type="text"
+                        value={printerPort}
+                        onChange={(e) => setPrinterPort(e.target.value)}
+                        placeholder="9100"
+                        className="w-full bg-white border border-brand-dorado/30 rounded-none px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-brand-vino/50 font-mono text-brand-oscuro"
+                      />
+                    </div>
+                  </>
+                )}
+
                 <div className="sm:col-span-2">
                   <label className="block text-[8px] font-black text-brand-oscuro uppercase tracking-wider mb-0.5">Mensaje de Despedida (Pie)</label>
                   <input
@@ -581,7 +649,11 @@ export default function AdminPanel({
               </span>
 
               {/* Realistic thermal ticket paper container */}
-              <div className="bg-[#fdfdfc] border border-gray-300 text-gray-800 font-mono text-[9px] p-4 relative shadow-md leading-normal tracking-wide mx-auto w-full max-w-[260px]">
+              <div className={`bg-[#fdfdfc] border border-gray-300 text-gray-800 font-mono relative shadow-md leading-normal tracking-wide mx-auto w-full transition-all ${
+                ticketPaperSize === '58mm'
+                  ? 'max-w-[200px] text-[8px] p-3'
+                  : 'max-w-[260px] text-[9px] p-4'
+              }`}>
                 {/* Dotted edge look at top and bottom */}
                 <div className="absolute top-0 left-0 right-0 h-1 bg-[radial-gradient(#ddd_2px,transparent_2px)] bg-[length:6px_6px] opacity-70"></div>
                 
@@ -747,6 +819,16 @@ export default function AdminPanel({
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmReset}
+        title="Restaurar Base de Datos"
+        message="¿Estás seguro de que deseas limpiar la base de datos local? Se borrará el catálogo y ventas de la sesión. Esta acción no se puede deshacer."
+        variant="danger"
+        confirmLabel="Restaurar"
+        onConfirm={onResetDatabase}
+        onCancel={() => setConfirmReset(false)}
+      />
     </div>
   );
 }

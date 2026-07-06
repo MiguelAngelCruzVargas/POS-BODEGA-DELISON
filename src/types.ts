@@ -78,3 +78,16 @@ export interface PendingTicket {
   total: number;
 }
 
+export interface CashSession {
+  id: number;
+  user_id: number;
+  cashier_name: string;
+  opening_cash: number;
+  expected_cash?: number;
+  actual_cash?: number;
+  difference?: number;
+  notes?: string;
+  status: 'open' | 'closed';
+  opening_time: string;
+  closing_time?: string;
+}

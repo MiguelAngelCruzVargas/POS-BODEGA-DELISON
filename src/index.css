@@ -1,21 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-vino: #831f16;
+  --color-brand-vino: #1b2a47;
   --color-brand-azul-claro: #1f92cc;
-  --color-brand-dorado: #e2c996;
-  --color-brand-oscuro: #1f1939;
+  --color-brand-dorado: #c5a880;
+  --color-brand-oscuro: #111827;
   --color-brand-azul-gris: #3f496b;
-  --color-brand-crema: #ece7e1;
+  --color-brand-crema: #f5f0ea;
   --color-brand-gris: #8a8c9d;
-  --color-brand-cafe: #a1805e;
-  --color-brand-vino-vivo: #a21916;
+  --color-brand-cafe: #8c6f4f;
+  --color-brand-vino-vivo: #253960;
   
-  --font-display: "Playfair Display", "Geist Sans", "Inter", sans-serif;
+  --font-display: "Inter", "Geist Sans", sans-serif;
   --font-mono: "Fira Code", "JetBrains Mono", monospace;
 }
 
 @layer base {
+  html, body {
+    touch-action: pan-x pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  input, textarea, select {
+    user-select: text;
+    -webkit-user-select: text;
+  }
   body {
     background-color: #ece7e1;
     color: #1f1939;
@@ -41,7 +50,7 @@
   background: #831f16;
 }
 
-/* Print Styles for Fiscal Thermal Ticket */
+/* Print Styles for Fiscal Thermal Ticket - Epson M276D & standard 80mm rolls */
 @media print {
   /* Hide every element on the page */
   body * {
@@ -58,17 +67,34 @@
     position: absolute;
     left: 0;
     top: 0;
-    width: 100% !important;
-    max-width: 100% !important;
     margin: 0 !important;
-    padding: 0 !important;
     border: none !important;
     box-shadow: none !important;
     background-color: #ffffff !important;
     color: #000000 !important;
+    font-family: 'Fira Code', 'Courier New', Courier, monospace !important;
+    line-height: 1.35 !important;
   }
-  /* Remove page margin headers/footers in printer settings */
+
+  /* 80mm Size configuration */
+  #printable-ticket.ticket-80mm {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    padding: 3mm !important;
+    font-size: 10px !important;
+  }
+
+  /* 58mm Size configuration */
+  #printable-ticket.ticket-58mm {
+    width: 58mm !important;
+    max-width: 58mm !important;
+    padding: 2mm !important;
+    font-size: 8px !important;
+  }
+
+  /* Set page size to auto-height roll, removing browser headers/footers */
   @page {
+    size: auto;
     margin: 0;
   }
 }

@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, User, Calendar, Clock, Sparkles, LogOut, ToggleLeft, ToggleRight, Database } from 'lucide-react';
+import { User, Calendar, Clock, LogOut, Database } from 'lucide-react';
+import ConfirmDialog from './ConfirmDialog';
 
 interface HeaderProps {
   strictMode: boolean;
   setStrictMode: (val: boolean) => void;
   currentUser: string;
+  handleLogout: () => void;
 }
 
-export default function Header({ strictMode, setStrictMode, currentUser }: HeaderProps) {
+export default function Header({ strictMode, setStrictMode, currentUser, handleLogout }: HeaderProps) {
   const [time, setTime] = useState(new Date());
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -65,7 +68,7 @@ export default function Header({ strictMode, setStrictMode, currentUser }: Heade
           </div>
         </div>
 
-        {/* User control, actions and Strict mode toggle */}
+        {/* User control and actions */}
         <div className="flex items-center gap-1.5 justify-end">
           {/* User badge */}
           <div className="bg-white/5 border border-white/10 rounded px-1.5 py-0.5 flex items-center gap-1.5">
@@ -78,29 +81,26 @@ export default function Header({ strictMode, setStrictMode, currentUser }: Heade
             </div>
           </div>
 
-          {/* Mode switch */}
+          {/* Logout Button */}
           <button
-            onClick={() => setStrictMode(!strictMode)}
-            className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-all duration-300 border ${
-              strictMode 
-                ? 'bg-brand-vino-vivo/25 border-brand-vino text-red-200' 
-                : 'bg-green-950/45 border-green-700 text-green-200'
-            }`}
-            title={strictMode ? "Cambiar a modo Administrador" : "Cambiar a modo Solo Venta"}
+            onClick={() => setConfirmLogout(true)}
+            className="p-1.5 bg-red-950/20 border border-red-900/30 text-red-400 hover:bg-red-950/30 rounded transition-colors cursor-pointer flex items-center justify-center"
+            title="Cerrar Sesión de Caja"
           >
-            <ShieldCheck className={`w-3 h-3 ${strictMode ? 'text-brand-vino-vivo' : 'text-green-400'}`} />
-            <div className="text-left">
-              <span className="block text-[7px] leading-none opacity-85">MODO</span>
-              <span className="font-semibold block text-[9px]">{strictMode ? "ESTRICTO" : "SIM / ADMIN"}</span>
-            </div>
-            {strictMode ? (
-              <ToggleLeft className="w-3.5 h-3.5 text-brand-vino-vivo ml-0.5" />
-            ) : (
-              <ToggleRight className="w-3.5 h-3.5 text-green-400 ml-0.5" />
-            )}
+            <LogOut className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmLogout}
+        title="Cerrar Sesión"
+        message="¿Estás seguro de que deseas cerrar sesión? Se perderá el estado actual de la caja."
+        variant="warning"
+        confirmLabel="Cerrar Sesión"
+        onConfirm={handleLogout}
+        onCancel={() => setConfirmLogout(false)}
+      />
     </header>
   );
 }

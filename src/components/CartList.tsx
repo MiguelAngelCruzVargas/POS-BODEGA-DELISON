@@ -48,16 +48,16 @@ export default function CartList({ cart, onUpdateQuantity, onRemoveItem, onClear
   return (
     <div className="bg-white rounded-none shadow-sm border border-brand-dorado/20 flex flex-col h-full overflow-hidden">
       {/* Title block */}
-      <div className="bg-[#f9f8f6] px-2 py-1.5 text-brand-oscuro flex justify-between items-center border-b border-brand-crema rounded-t-none">
+      <div className="bg-[#f9f8f6] px-3 py-2 text-brand-oscuro flex justify-between items-center border-b border-brand-crema rounded-t-none">
         <div className="flex items-center gap-1.5">
-          <TicketCheck className="w-3.5 h-3.5 text-brand-vino" />
-          <h2 className="font-sans font-black text-[11px] tracking-wider uppercase text-brand-oscuro">
+          <TicketCheck className="w-4 h-4 text-brand-vino" />
+          <h2 className="font-sans font-black text-xs sm:text-sm tracking-wider uppercase text-brand-oscuro">
             TICKET DE VENTA ACTUAL
           </h2>
         </div>
         <button 
           onClick={onClearCart}
-          className="text-[8px] font-black uppercase text-brand-vino hover:text-brand-vino-vivo bg-brand-vino/5 hover:bg-brand-vino/15 px-1 py-0.5 rounded-none transition-all cursor-pointer"
+          className="text-[10px] font-black uppercase text-brand-vino hover:text-brand-vino-vivo bg-brand-vino/5 hover:bg-brand-vino/15 px-2 py-1 rounded-none transition-all cursor-pointer"
         >
           Limpiar
         </button>
@@ -79,55 +79,57 @@ export default function CartList({ cart, onUpdateQuantity, onRemoveItem, onClear
             return (
               <div 
                 key={`${item.product.id}-${index}`}
-                className="bg-brand-crema/20 border border-brand-dorado/15 rounded-none p-1.5 hover:border-brand-dorado/35 transition-all duration-150"
+                className="bg-brand-crema/20 border border-brand-dorado/15 rounded-none p-2 hover:border-brand-dorado/35 transition-all duration-150"
               >
                 {/* Product Name & Code */}
                 <div className="flex justify-between items-start mb-1">
                   <div className="min-w-0 pr-2">
-                    <h4 className="font-bold text-[11px] text-brand-oscuro line-clamp-1">{item.product.name}</h4>
-                    <span className="text-[8px] font-mono text-brand-gris bg-brand-crema/50 px-1 py-0.1 rounded-none mt-0.5 inline-block border border-brand-dorado/10">
+                    <h4 className="font-bold text-xs sm:text-sm text-brand-oscuro line-clamp-1">{item.product.name}</h4>
+                    <span className="text-[9px] font-mono text-brand-gris bg-brand-crema/50 px-1.5 py-0.5 rounded-none mt-0.5 inline-block border border-brand-dorado/10">
                       {item.product.code}
                     </span>
                   </div>
                   <button
                     onClick={() => onRemoveItem(item.product.id, item.selectedMode)}
-                    className="text-brand-gris hover:text-brand-vino-vivo p-0.5 hover:bg-brand-vino-vivo/10 rounded-none transition duration-150 cursor-pointer"
+                    className="text-brand-gris hover:text-brand-vino-vivo p-1 hover:bg-brand-vino-vivo/10 rounded-none transition duration-150 cursor-pointer"
                     title="Eliminar del ticket"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
                 {/* Sub-items list (Pieces and Boxes) */}
-                <div className="space-y-1 text-[10px]">
+                <div className="space-y-1 text-xs">
                   {/* Pieces section if quantity > 0 */}
                   {hasPiece && (
-                    <div className="flex items-center justify-between bg-white rounded-none p-1 border border-brand-dorado/10">
-                      <div className="flex items-center gap-1">
-                        <span className="bg-brand-azul-claro text-white font-extrabold text-[8px] px-1 py-0.1 rounded-none uppercase">
+                    <div className="flex items-center justify-between bg-white rounded-none p-1.5 border border-brand-dorado/10">
+                      <div className="flex items-center gap-1.5">
+                        <span className="bg-brand-azul-claro text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-none uppercase">
                           Pieza
                         </span>
-                        <span className="text-brand-gris font-mono text-[9px]">
+                        <span className="text-brand-gris font-mono text-[10px] sm:text-xs">
                           ${item.product.pricePiece.toFixed(2)} c/u
                         </span>
                       </div>
 
                       {/* Quantity Controls */}
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         <button
+                          type="button"
                           onClick={() => onUpdateQuantity(item.product.id, 'pieza', item.quantityPiece - 1)}
-                          className="w-5 h-5 bg-brand-crema text-brand-oscuro hover:bg-brand-dorado/30 rounded-none flex items-center justify-center font-black text-xs cursor-pointer active:scale-95 transition-all"
+                          className="w-6 h-6 bg-brand-crema text-brand-oscuro hover:bg-brand-dorado/30 rounded-none flex items-center justify-center font-black text-xs cursor-pointer active:scale-95 transition-all"
                         >
-                          <Minus className="w-2 h-2" />
+                          <Minus className="w-2.5 h-2.5" />
                         </button>
-                        <span className="font-mono font-bold text-xs w-4 text-center text-brand-oscuro">
+                        <span className="font-mono font-bold text-xs sm:text-sm w-4 text-center text-brand-oscuro">
                           {item.quantityPiece}
                         </span>
                         <button
+                          type="button"
                           onClick={() => onUpdateQuantity(item.product.id, 'pieza', item.quantityPiece + 1)}
-                          className="w-5 h-5 bg-brand-crema text-brand-oscuro hover:bg-brand-dorado/30 rounded-none flex items-center justify-center font-black text-xs cursor-pointer active:scale-95 transition-all"
+                          className="w-6 h-6 bg-brand-crema text-brand-oscuro hover:bg-brand-dorado/30 rounded-none flex items-center justify-center font-black text-xs cursor-pointer active:scale-95 transition-all"
                         >
-                          <Plus className="w-2 h-2" />
+                          <Plus className="w-2.5 h-2.5" />
                         </button>
                       </div>
                     </div>
@@ -135,32 +137,34 @@ export default function CartList({ cart, onUpdateQuantity, onRemoveItem, onClear
 
                   {/* Boxes section if quantity > 0 */}
                   {hasBox && (
-                    <div className="flex items-center justify-between bg-white rounded-none p-1 border border-brand-dorado/10">
-                      <div className="flex items-center gap-1">
-                        <span className="bg-brand-vino text-brand-dorado font-extrabold text-[8px] px-1 py-0.1 rounded-none uppercase">
+                    <div className="flex items-center justify-between bg-white rounded-none p-1.5 border border-brand-dorado/10">
+                      <div className="flex items-center gap-1.5">
+                        <span className="bg-brand-vino text-brand-dorado font-extrabold text-[10px] px-1.5 py-0.5 rounded-none uppercase">
                           Caja
                         </span>
-                        <span className="text-brand-gris font-mono text-[9px]">
+                        <span className="text-brand-gris font-mono text-[10px] sm:text-xs">
                           ${item.product.priceBox.toFixed(2)} c/u
                         </span>
                       </div>
 
                       {/* Quantity Controls */}
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         <button
+                          type="button"
                           onClick={() => onUpdateQuantity(item.product.id, 'caja', item.quantityBox - 1)}
-                          className="w-5 h-5 bg-brand-crema text-brand-oscuro hover:bg-brand-dorado/30 rounded-none flex items-center justify-center font-black text-xs cursor-pointer active:scale-95 transition-all"
+                          className="w-6 h-6 bg-brand-crema text-brand-oscuro hover:bg-brand-dorado/30 rounded-none flex items-center justify-center font-black text-xs cursor-pointer active:scale-95 transition-all"
                         >
-                          <Minus className="w-2 h-2" />
+                          <Minus className="w-2.5 h-2.5" />
                         </button>
-                        <span className="font-mono font-bold text-xs w-4 text-center text-brand-oscuro">
+                        <span className="font-mono font-bold text-xs sm:text-sm w-4 text-center text-brand-oscuro">
                           {item.quantityBox}
                         </span>
                         <button
+                          type="button"
                           onClick={() => onUpdateQuantity(item.product.id, 'caja', item.quantityBox + 1)}
-                          className="w-5 h-5 bg-brand-crema text-brand-oscuro hover:bg-brand-dorado/30 rounded-none flex items-center justify-center font-black text-xs cursor-pointer active:scale-95 transition-all"
+                          className="w-6 h-6 bg-brand-crema text-brand-oscuro hover:bg-brand-dorado/30 rounded-none flex items-center justify-center font-black text-xs cursor-pointer active:scale-95 transition-all"
                         >
-                          <Plus className="w-2 h-2" />
+                          <Plus className="w-2.5 h-2.5" />
                         </button>
                       </div>
                     </div>
@@ -168,14 +172,14 @@ export default function CartList({ cart, onUpdateQuantity, onRemoveItem, onClear
                 </div>
 
                 {/* Sub-total and promo information for this item */}
-                <div className="mt-1 pt-1 border-t border-brand-dorado/10 flex justify-between items-center text-[9px]">
+                <div className="mt-1 pt-1.5 border-t border-brand-dorado/10 flex justify-between items-center text-[11px] sm:text-xs">
                   {item.appliedPromotion ? (
-                    <span className="text-[8px] text-brand-vino font-black flex items-center gap-0.5 bg-brand-vino/5 px-1 py-0.1 rounded-none border border-brand-vino/15">
-                      <Sparkles className="w-2 h-2 text-brand-dorado fill-brand-dorado" />
+                    <span className="text-[9px] sm:text-[10px] text-brand-vino font-black flex items-center gap-0.5 bg-brand-vino/5 px-1.5 py-0.5 rounded-none border border-brand-vino/15">
+                      <Sparkles className="w-2 h-2 text-brand-dorado fill-brand-dorado animate-pulse" />
                       PROMO: -${item.discountAmount.toFixed(2)}
                     </span>
                   ) : (
-                    <span className="text-[8px] text-brand-gris uppercase font-bold tracking-wider">Regular</span>
+                    <span className="text-[9px] sm:text-[10px] text-brand-gris uppercase font-bold tracking-wider">Regular</span>
                   )}
                   <span className="font-mono font-bold text-brand-oscuro">
                     Total: ${((item.quantityPiece * item.product.pricePiece) + (item.quantityBox * item.product.priceBox) - item.discountAmount).toFixed(2)}
@@ -188,40 +192,41 @@ export default function CartList({ cart, onUpdateQuantity, onRemoveItem, onClear
       </div>
 
       {/* Summary Calculations Footer with dark theme matching Bento style */}
-      <div className="bg-brand-oscuro text-brand-crema rounded-b-none p-2 space-y-0.5 border-t border-brand-dorado/10">
-        <div className="flex justify-between text-[9px] text-brand-gris uppercase font-extrabold tracking-wider">
+      <div className="bg-brand-oscuro text-brand-crema rounded-b-none p-3 space-y-1.5 border-t border-brand-dorado/10">
+        <div className="flex justify-between text-[11px] sm:text-xs text-brand-gris uppercase font-extrabold tracking-wider">
           <span>Subtotal Original:</span>
           <span className="font-mono">${subtotal.toFixed(2)}</span>
         </div>
         
         {totalDiscount > 0 && (
-          <div className="flex justify-between text-brand-dorado font-extrabold text-[9px] uppercase tracking-wider">
-            <span className="flex items-center gap-0.5">
-              <Sparkles className="w-2.5 h-2.5 text-brand-dorado fill-brand-dorado" />
+          <div className="flex justify-between text-brand-dorado font-extrabold text-[11px] sm:text-xs uppercase tracking-wider">
+            <span className="flex items-center gap-1">
+              <Sparkles className="w-3 h-3 text-brand-dorado fill-brand-dorado" />
               Ahorro Aplicado:
             </span>
             <span className="font-mono">-${totalDiscount.toFixed(2)}</span>
           </div>
         )}
 
-        <div className="pt-1 border-t border-brand-dorado/10 flex justify-between items-center">
-          <span className="font-sans font-black text-[9px] uppercase tracking-wider text-white">Monto Neto:</span>
-          <span className="font-mono font-black text-base text-brand-dorado">
+        <div className="pt-2 border-t border-brand-dorado/10 flex justify-between items-center">
+          <span className="font-sans font-black text-[11px] sm:text-xs uppercase tracking-wider text-white">Monto Neto:</span>
+          <span className="font-mono font-black text-lg sm:text-xl text-brand-dorado">
             ${total.toFixed(2)}
           </span>
         </div>
 
         {/* Big high contrast Checkout Button */}
         <button
+          type="button"
           onClick={handleOpenCheckout}
           disabled={cart.length === 0}
-          className={`w-full py-2 px-3 rounded-none font-black tracking-wider text-[10px] uppercase transition-all duration-150 mt-1 flex items-center justify-center gap-1 cursor-pointer ${
+          className={`w-full py-3 px-4 rounded-none font-black tracking-wider text-xs sm:text-sm uppercase transition-all duration-150 mt-2 flex items-center justify-center gap-1.5 cursor-pointer ${
             cart.length === 0
               ? 'bg-brand-gris/15 text-brand-gris/60 cursor-not-allowed border border-brand-gris/5'
-              : 'bg-brand-vino text-white hover:bg-brand-vino-vivo active:scale-95 shadow-none border-b border-brand-vino-vivo/40'
+              : 'bg-brand-vino text-white hover:bg-brand-vino-vivo active:scale-95 shadow-md border-b border-brand-vino-vivo/40'
           }`}
         >
-          <ShieldCheck className="w-3 h-3 text-brand-dorado stroke-[2.5]" />
+          <ShieldCheck className="w-4 h-4 text-brand-dorado stroke-[2.5]" />
           <span>GUARDAR VENTA / COBRAR</span>
         </button>
 
@@ -234,9 +239,9 @@ export default function CartList({ cart, onUpdateQuantity, onRemoveItem, onClear
                 onParkSale(name.trim() || "Mesa/Cliente " + (Date.now() % 1000), "");
               }
             }}
-            className="w-full py-1.5 px-2 bg-white/10 hover:bg-white/15 border border-brand-dorado/30 text-brand-dorado rounded-none font-bold tracking-wider text-[9px] uppercase transition-all flex items-center justify-center gap-1 cursor-pointer"
+            className="w-full py-2.5 px-3 bg-white/10 hover:bg-white/15 border border-brand-dorado/30 text-brand-dorado rounded-none font-bold tracking-wider text-xs sm:text-sm uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Clock className="w-3 h-3 text-brand-dorado" />
+            <Clock className="w-3.5 h-3.5 text-brand-dorado" />
             <span>Dejar Ticket Pendiente</span>
           </button>
         )}
