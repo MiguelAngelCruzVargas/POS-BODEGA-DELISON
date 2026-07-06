@@ -19,7 +19,7 @@ interface VentaViewProps {
   handleCheckout: (paymentMethod: 'efectivo' | 'tarjeta' | 'transferencia', received: number, client: string) => void;
   handleParkSale: (clientName: string, notes: string) => void;
   searchQuery: string;
-  setSearchQuery: (query: string) => void;
+  setSearchQuery: (query: string) => string | void;
   barcodeInput: string;
   setBarcodeInput: (input: string) => void;
   selectedCategory: string;
@@ -51,39 +51,36 @@ export default function VentaView({
   filteredProducts
 }: VentaViewProps) {
   
-  // Calculate cart details for the mobile floating summary bar
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantityPiece + item.quantityBox, 0);
-  
   const totalNet = cart.reduce((sum, item) => {
     const subtotal = (item.quantityPiece * item.product.pricePiece) + (item.quantityBox * item.product.priceBox);
     return sum + subtotal - item.discountAmount;
   }, 0);
 
-  // Dynamic classes for split screen on landscape, slide-up sheet on portrait
-  const drawerClasses = showCartSidebar
-    ? 'landscape:col-span-5 landscape:lg:col-span-4 landscape:flex landscape:flex-col landscape:h-full portrait:fixed portrait:bottom-0 portrait:left-0 portrait:right-0 portrait:z-40 portrait:h-[80vh] portrait:bg-[#ece7e1] portrait:flex portrait:flex-col portrait:shadow-[0_-15px_40px_rgba(0,0,0,0.18)] portrait:border-t-2 portrait:border-brand-dorado portrait:transition-transform portrait:duration-300 portrait:translate-y-0'
-    : 'landscape:hidden portrait:fixed portrait:bottom-0 portrait:left-0 portrait:right-0 portrait:z-40 portrait:h-[80vh] portrait:bg-[#ece7e1] portrait:flex portrait:flex-col portrait:transition-transform portrait:duration-300 portrait:translate-y-full portrait:pointer-events-none';
+  // Show cart column inline:
+  // - In landscape: always show as right sidebar if showCartSidebar
+  // - In portrait: show as right-side column (split screen) when showCartSidebar OR cart has items
+  const showInlineCart = showCartSidebar || totalCartItems > 0;
 
   return (
     <div className="space-y-2 md:flex-grow md:flex md:flex-col md:overflow-hidden relative">
-      
-      {/* Mobile Backdrop Overlay when bottom sheet is open */}
-      {showCartSidebar && (
-        <div 
-          onClick={() => setShowCartSidebar(false)}
-          className="portrait:fixed portrait:inset-0 portrait:bg-black/60 portrait:z-30 landscape:hidden animate-fade-in"
-        />
-      )}
 
-      {/* TWO COLUMN GRID FOR WORKSPACE: CATALOG ON THE LEFT, ACTIVE BILL TICKET ON THE RIGHT */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-start md:items-stretch md:flex-grow md:overflow-hidden">
-        
-        {/* CATALOG SECTION (Full width portrait, split screen on landscape) */}
-        <div className={`${showCartSidebar ? 'landscape:col-span-7 landscape:lg:col-span-8 portrait:col-span-12' : 'col-span-12'} space-y-2 md:flex md:flex-col md:overflow-hidden md:h-full pb-16 portrait:pb-20 landscape:pb-0`}>
-          
-          {/* SEARCH BAR & SCANNED BARCODE SIMULATOR */}
+      {/* TWO COLUMN GRID: CATALOG LEFT, CART RIGHT — both portrait and landscape */}
+      <div className={`grid gap-2 items-start md:items-stretch md:flex-grow md:overflow-hidden ${
+        showInlineCart
+          ? 'grid-cols-5 sm:grid-cols-7 md:grid-cols-12'
+          : 'grid-cols-1 md:grid-cols-12'
+      }`}>
+
+        {/* CATALOG SECTION */}
+        <div className={`${
+          showInlineCart
+            ? 'col-span-3 sm:col-span-4 md:col-span-7 lg:col-span-8'
+            : 'col-span-1 md:col-span-12'
+        } space-y-2 md:flex md:flex-col md:overflow-hidden md:h-full`}>
+
+          {/* SEARCH BAR & BARCODE */}
           <div className="bg-white p-1.5 rounded-none shadow-sm border border-brand-dorado/20 flex flex-col md:flex-row gap-1.5 shrink-0">
-            {/* Search input text */}
             <div className="relative flex-grow">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-gris" />
               <input
@@ -94,9 +91,7 @@ export default function VentaView({
                 className="w-full bg-brand-crema/20 border border-brand-dorado/15 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-brand-vino/50 font-medium"
               />
             </div>
-
-            {/* Barcode scanner box */}
-            <form onSubmit={handleBarcodeSubmit} className="flex gap-1 min-w-[180px]">
+            <form onSubmit={handleBarcodeSubmit} className="flex gap-1 min-w-[140px]">
               <div className="relative flex-grow">
                 <Barcode className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-brand-vino" />
                 <input
@@ -116,13 +111,12 @@ export default function VentaView({
             </form>
           </div>
 
-          {/* SECTIONS & CATEGORIES FILTER SELECT */}
+          {/* CATEGORY FILTER */}
           <div className="bg-white p-1.5 rounded-none border border-brand-dorado/15 shadow-sm flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-1.5 shrink-0">
               <FolderHeart className="w-3 h-3 text-brand-vino" />
               <span className="text-[9px] font-black uppercase text-brand-vino tracking-wider">Categoría:</span>
             </div>
-            
             <div className="flex-grow">
               <select
                 value={selectedCategory}
@@ -130,8 +124,8 @@ export default function VentaView({
                 className="w-full bg-brand-crema/25 border border-brand-dorado/20 rounded-none px-2 py-1 text-xs text-brand-oscuro font-bold focus:outline-none focus:ring-1 focus:ring-brand-vino/40 cursor-pointer"
               >
                 {CATEGORIES.map((cat) => {
-                  const count = cat.id === 'all' 
-                    ? products.length 
+                  const count = cat.id === 'all'
+                    ? products.length
                     : products.filter(p => p.category === cat.id).length;
                   return (
                     <option key={cat.id} value={cat.id} className="text-brand-oscuro font-semibold">
@@ -143,14 +137,14 @@ export default function VentaView({
             </div>
           </div>
 
-          {/* PRODUCT CATALOG GRID */}
+          {/* PRODUCT GRID */}
           <div className="md:flex md:flex-col md:flex-grow md:overflow-hidden">
             <div className="flex justify-between items-center mb-1 shrink-0">
               <span className="text-[9px] font-extrabold uppercase text-brand-vino tracking-wider">
-                Listando {filteredProducts.length} Productos Encontrados
+                {filteredProducts.length} Productos
               </span>
               {searchQuery && (
-                <button 
+                <button
                   onClick={() => setSearchQuery('')}
                   className="text-[9px] font-bold text-brand-azul-claro underline cursor-pointer"
                 >
@@ -167,20 +161,19 @@ export default function VentaView({
               </div>
             ) : (
               <div className="overflow-y-auto h-[calc(100vh-220px)] md:h-auto md:flex-grow pr-1">
-                {/* Dynamically adjust columns so cards stay large and readable on portrait tablets */}
-                <div className={`grid ${
-                  showCartSidebar 
-                    ? 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4' 
+                <div className={`grid gap-2 ${
+                  showInlineCart
+                    ? 'grid-cols-2 xl:grid-cols-3'
                     : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
-                } gap-2`}>
+                }`}>
                   {filteredProducts.map((prod) => {
                     const applicablePromos = promotions.filter(
                       p => p.isActive && (p.targetCategory === prod.category || p.targetProductCode === prod.code)
                     );
                     return (
-                      <ProductCard 
-                        key={prod.id} 
-                        product={prod} 
+                      <ProductCard
+                        key={prod.id}
+                        product={prod}
                         onSelectProduct={handleSelectProductForDetail}
                         activePromotionsCount={applicablePromos.length}
                       />
@@ -192,74 +185,62 @@ export default function VentaView({
           </div>
         </div>
 
-        {/* CHECKOUT CART COLUMN (Bottom slide-up drawer in portrait, side sidebar in landscape) */}
-        <div className={drawerClasses}>
-          {/* Mobile bottom-sheet header bar */}
-          {showCartSidebar && (
-            <div className="landscape:hidden w-full bg-white flex items-center justify-between p-2.5 border-b border-brand-dorado/20 shrink-0">
+        {/* CART COLUMN — right side, always visible when cart has items (portrait + landscape) */}
+        {showInlineCart && (
+          <div className="col-span-2 sm:col-span-3 md:col-span-5 lg:col-span-4 flex flex-col h-full overflow-hidden border-l border-brand-dorado/20 bg-[#ece7e1]">
+            {/* Header */}
+            <div className="w-full bg-white flex items-center justify-between px-2 py-1.5 border-b border-brand-dorado/20 shrink-0">
               <div className="flex items-center gap-1.5">
-                <span className="bg-brand-vino text-brand-dorado font-black text-[9px] px-2 py-0.5 rounded-sm">
-                  CAJA POS
-                </span>
-                <span className="text-[10px] font-black text-brand-oscuro uppercase tracking-wider">
-                  Resumen de Venta
-                </span>
+                <span className="bg-brand-vino text-brand-dorado font-black text-[9px] px-2 py-0.5 rounded-sm">CAJA POS</span>
+                <span className="text-[10px] font-black text-brand-oscuro uppercase tracking-wider">Resumen de Venta</span>
               </div>
-              <button 
-                type="button"
-                onClick={() => setShowCartSidebar(false)}
-                className="text-[10px] font-black bg-brand-vino/10 text-brand-vino hover:bg-brand-vino hover:text-white px-2.5 py-1 transition cursor-pointer"
-              >
-                CERRAR ✕
-              </button>
+              {totalCartItems === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowCartSidebar(false)}
+                  className="text-[9px] font-black bg-brand-vino/10 text-brand-vino hover:bg-brand-vino hover:text-white px-2 py-0.5 transition cursor-pointer"
+                >
+                  ✕
+                </button>
+              )}
             </div>
-          )}
 
-          <div className="flex-grow overflow-y-auto md:overflow-hidden p-2 portrait:p-4 landscape:p-0">
-            <CartList 
-              cart={cart}
-              onUpdateQuantity={handleUpdateQuantity}
-              onRemoveItem={handleRemoveItem}
-              onClearCart={handleClearCart}
-              onCheckout={handleCheckout}
-              onParkSale={handleParkSale}
-            />
-          </div>
-
-          {/* Quick Promo Simulator Help Box */}
-          <div className="bg-brand-dorado/10 p-2 rounded-none border border-brand-dorado/30 text-[10px] text-brand-oscuro shadow-xs shrink-0 portrait:hidden">
-            <div className="flex items-center gap-1 font-black text-brand-vino uppercase tracking-wider mb-0.5">
-              <Sparkles className="w-3 h-3 text-brand-vino fill-brand-vino" />
-              <span>Promociones Automáticas</span>
+            <div className="flex-grow overflow-y-auto p-2">
+              <CartList
+                cart={cart}
+                onUpdateQuantity={handleUpdateQuantity}
+                onRemoveItem={handleRemoveItem}
+                onClearCart={handleClearCart}
+                onCheckout={handleCheckout}
+                onParkSale={handleParkSale}
+              />
             </div>
-            <p className="leading-relaxed text-brand-oscuro/85">
-              El sistema detecta automáticamente si el producto pertenece a una categoría con promoción activa de temporada o mayoreo, aplicando el mayor descuento disponible en caja al instante.
-            </p>
+
+            {/* Promo hint — hidden on small portrait */}
+            <div className="hidden lg:block bg-brand-dorado/10 p-2 border-t border-brand-dorado/30 text-[10px] text-brand-oscuro shrink-0">
+              <div className="flex items-center gap-1 font-black text-brand-vino uppercase tracking-wider mb-0.5">
+                <Sparkles className="w-3 h-3 text-brand-vino fill-brand-vino" />
+                <span>Promociones Automáticas</span>
+              </div>
+              <p className="leading-relaxed text-brand-oscuro/85">
+                El sistema detecta automáticamente si el producto pertenece a una categoría con promoción activa, aplicando el mayor descuento disponible.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Floating open-cart button when cart is empty and sidebar closed */}
+        {!showInlineCart && (
+          <div className="col-span-1 md:col-span-12 md:hidden" />
+        )}
 
       </div>
 
-      {/* Portrait Floating Summary Bar (Shown when cart is not empty and drawer is closed) */}
-      {!showCartSidebar && totalCartItems > 0 && (
-        <div 
-          onClick={() => setShowCartSidebar(true)}
-          className="landscape:hidden fixed bottom-3 left-3 right-3 z-30 bg-[#1ebd94] hover:bg-[#159e7b] text-white p-4 flex items-center justify-between shadow-xl cursor-pointer transition-all rounded-xl animate-in fade-in slide-in-from-bottom-5"
-          title="Ver Carrito de Compras"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center relative animate-pulse">
-              <ShoppingCart className="w-5 h-5 text-white" />
-              <span className="absolute -top-1.5 -right-1.5 bg-brand-dorado text-brand-vino font-black text-[10px] w-5 h-5 rounded-full flex items-center justify-center shadow-md">
-                {totalCartItems}
-              </span>
-            </div>
-            <span className="text-xs sm:text-sm font-black uppercase tracking-wider">Ver Caja / Cobrar</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-base font-mono font-black text-brand-dorado">
-            <span>Total:</span>
-            <span>${totalNet.toFixed(2)}</span>
-          </div>
+      {/* Floating summary bar — only shown in portrait when cart empty and no items */}
+      {totalCartItems === 0 && !showCartSidebar && (
+        <div className="landscape:hidden fixed bottom-3 left-3 right-3 z-30 bg-[#1ebd94]/80 text-white p-3 flex items-center justify-center shadow-xl rounded-xl border border-white/20 pointer-events-none">
+          <ShoppingCart className="w-4 h-4 mr-2 opacity-70" />
+          <span className="text-xs font-bold opacity-80">Agrega productos para iniciar una venta</span>
         </div>
       )}
 

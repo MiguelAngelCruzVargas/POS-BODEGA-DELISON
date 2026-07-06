@@ -50,7 +50,8 @@ export default function CashCloseModal({
 
   if (!open) return null;
 
-  const expectedCash = openingCash + cashSales;
+  const openingCashNum = parseFloat(String(openingCash)) || 0;
+  const expectedCash = openingCashNum + cashSales;
   const actualCashVal = parseFloat(actualCash);
   const difference = isNaN(actualCashVal) ? 0 : actualCashVal - expectedCash;
   const hasDifference = Math.abs(difference) > 0.01;
@@ -122,7 +123,7 @@ export default function CashCloseModal({
             <div className="grid grid-cols-3 gap-3 bg-white/50 border border-[#c5a880]/15 rounded-2xl p-4">
               <div className="text-center space-y-1">
                 <span className="block text-[8px] font-black uppercase text-[#8a8c9d] tracking-wider">Fondo Inicial</span>
-                <span className="block font-mono font-bold text-sm text-[#1b2a47]">${openingCash.toFixed(2)}</span>
+                <span className="block font-mono font-bold text-sm text-[#1b2a47]">${openingCashNum.toFixed(2)}</span>
               </div>
               <div className="text-center space-y-1 border-x border-[#c5a880]/20">
                 <span className="block text-[8px] font-black uppercase text-[#8a8c9d] tracking-wider">Ventas Efectivo</span>

@@ -53,50 +53,50 @@ export default function ProductDetailModal({
 
   return (
     <div className="fixed inset-0 bg-brand-oscuro/85 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-      <div className="bg-white max-w-2xl w-full rounded-none shadow-2xl overflow-hidden border border-brand-dorado flex flex-col md:flex-row max-h-[92vh] md:max-h-[85vh] animate-in fade-in zoom-in-95 duration-200 relative">
+      <div className="bg-white max-w-4xl w-full rounded-none shadow-2xl overflow-hidden border border-brand-dorado flex flex-col md:flex-row max-h-[95vh] md:max-h-[90vh] animate-in fade-in zoom-in-95 duration-200 relative">
         
         {/* Close Button Top Right */}
-        <button 
+        <button
           onClick={() => setSelectedDetailProduct(null)}
-          className="absolute top-3 right-3 z-30 bg-white/90 hover:bg-white text-brand-oscuro p-1.5 rounded-none border border-brand-dorado/25 transition-all cursor-pointer shadow-sm flex items-center justify-center"
+          className="absolute top-4 right-4 z-30 bg-white hover:bg-red-50 text-gray-600 hover:text-red-500 w-10 h-10 rounded-full border border-gray-200 hover:border-red-300 transition-all cursor-pointer shadow-md flex items-center justify-center"
         >
-          <span className="text-base font-black">&times;</span>
+          <span className="text-xl font-bold leading-none">&times;</span>
         </button>
 
         {/* Left Column: Image & Badges */}
-        <div className="w-full md:w-1/2 bg-brand-crema/25 relative min-h-[250px] md:min-h-full border-b md:border-b-0 md:border-r border-brand-dorado/15 shrink-0 overflow-hidden flex flex-col justify-center">
+        <div className="w-full md:w-[45%] bg-brand-crema/25 relative min-h-[280px] md:min-h-full border-b md:border-b-0 md:border-r border-brand-dorado/15 shrink-0 overflow-hidden flex flex-col justify-center">
           <div className="md:absolute md:inset-0 w-full h-full flex flex-col items-center justify-center p-4">
             {product.imageUrl ? (
-              <img 
-                src={product.imageUrl} 
+              <img
+                src={product.imageUrl}
                 alt={product.name}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover absolute inset-0"
               />
             ) : (
-              <div className="flex flex-col items-center justify-center text-brand-cafe/30">
-                <Package className="w-16 h-16 stroke-[1.2] mb-1.5" />
-                <span className="text-[10px] uppercase font-black tracking-widest text-brand-cafe/40">Sin Imagen</span>
+              <div className="flex flex-col items-center justify-center text-gray-300">
+                <Package className="w-20 h-20 stroke-[1.2] mb-2" />
+                <span className="text-sm uppercase font-bold tracking-widest text-gray-400">Sin Imagen</span>
               </div>
             )}
           </div>
           
           {/* Overlay Tags */}
-          <div className="absolute bottom-3 left-3 flex flex-col gap-1.5 items-start z-10">
-            <span 
+          <div className="absolute bottom-4 left-4 flex flex-col gap-2 items-start z-10">
+            <span
               style={{ backgroundColor: product.colorTheme }}
-              className="uppercase tracking-wider font-extrabold text-[9px] text-white px-2 py-0.5 shadow-md rounded-none"
+              className="uppercase tracking-wider font-extrabold text-[11px] text-white px-3 py-1 shadow-md rounded-full"
             >
               {product.category}
             </span>
-            <span className="font-mono text-brand-vino bg-brand-dorado/90 px-2 py-0.5 border border-brand-vino/20 text-[9px] shadow-md font-bold rounded-none">
+            <span className="font-mono text-gray-700 bg-white/90 px-3 py-1 border border-gray-200 text-[11px] shadow-md font-bold rounded-full">
               Código: {product.code}
             </span>
           </div>
 
           {isOutOfStock && (
             <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-20">
-              <span className="bg-red-600 text-white font-black text-xs px-4 py-1.5 tracking-wider uppercase rounded-none">
+              <span className="bg-red-500 text-white font-black text-sm px-6 py-2 tracking-wider uppercase rounded-full shadow-lg">
                 Totalmente Agotado
               </span>
             </div>
@@ -104,34 +104,34 @@ export default function ProductDetailModal({
         </div>
 
         {/* Right Column: Details & Adding Form */}
-        <div className="p-5 md:p-6 md:w-1/2 flex flex-col justify-between overflow-y-auto max-h-[50vh] md:max-h-full">
+        <div className="p-6 md:p-8 md:w-[55%] flex flex-col justify-between overflow-y-auto max-h-[50vh] md:max-h-full">
           <div className="space-y-4">
             
             {/* Name and Basic Metadata */}
             <div>
-              <h3 className="font-sans font-bold text-base sm:text-lg text-brand-oscuro tracking-tight leading-tight mb-1">
+              <h3 className="font-sans font-bold text-xl sm:text-2xl text-gray-800 tracking-tight leading-tight mb-1">
                 {product.name}
               </h3>
-              
+
               {/* Stock Alert Info */}
-              <div className="flex items-center gap-1.5 text-xs mt-1.5">
-                <div className="flex items-center gap-1 text-brand-gris">
-                  <Package className="w-3.5 h-3.5 text-brand-cafe" />
-                  <span>Inventario Total:</span>
+              <div className="flex items-center gap-2 text-sm mt-2">
+                <div className="flex items-center gap-1.5 text-gray-500">
+                  <Package className="w-4 h-4" />
+                  <span className="font-medium">Inventario Total:</span>
                 </div>
-                <span className={`font-mono font-bold px-1.5 py-0.5 rounded-none ${
-                  product.stockPiece <= 0 
-                    ? 'text-red-600 bg-red-50' 
-                    : product.stockPiece < 15 
-                    ? 'text-orange-600 bg-orange-50' 
-                    : 'text-emerald-700 bg-emerald-50'
+                <span className={`font-mono font-bold px-2 py-1 rounded-lg ${
+                  product.stockPiece <= 0
+                    ? 'text-red-600 bg-red-100'
+                    : product.stockPiece < 15
+                    ? 'text-orange-600 bg-orange-100'
+                    : 'text-emerald-600 bg-emerald-100'
                 }`}>
                   {product.stockPiece} pzas ({product.stockBox} Cjs)
                 </span>
               </div>
 
               {qtyInCartPieces > 0 && (
-                <p className="text-[10px] text-brand-azul-claro font-bold mt-1">
+                <p className="text-xs text-blue-500 font-semibold mt-2">
                   * Ya tienes {qtyInCartPieces} piezas en la venta actual.
                 </p>
               )}
@@ -139,36 +139,36 @@ export default function ProductDetailModal({
 
             {/* Promotions Specific Section */}
             {promotions.filter(p => p.isActive && (p.targetCategory === product.category || p.targetProductCode === product.code)).length > 0 && (
-              <div className="bg-brand-vino/5 border border-brand-vino/25 p-2.5 rounded-none">
-                <h4 className="text-[10px] font-extrabold uppercase text-brand-vino tracking-wider mb-1 flex items-center gap-1">
-                  <span className="inline-block w-1.5 h-1.5 bg-brand-vino animate-ping rounded-full"></span>
+              <div className="bg-purple-50 border border-purple-200 p-3 rounded-xl">
+                <h4 className="text-xs font-extrabold uppercase text-purple-700 tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <span className="inline-block w-2 h-2 bg-purple-500 animate-ping rounded-full"></span>
                   Promoción Aplicable
                 </h4>
                 {promotions.filter(p => p.isActive && (p.targetCategory === product.category || p.targetProductCode === product.code)).map((p) => (
-                  <div key={p.id} className="text-[10px] text-brand-oscuro leading-relaxed">
-                    <span className="font-extrabold text-brand-vino-vivo">{p.name}: </span>
-                    <span className="text-brand-gris">{p.description}</span>
+                  <div key={p.id} className="text-sm text-gray-700 leading-relaxed">
+                    <span className="font-bold text-purple-600">{p.name}: </span>
+                    <span className="text-gray-500">{p.description}</span>
                   </div>
                 ))}
               </div>
             )}
 
             {/* Selection of Purchase Mode */}
-            <div className="space-y-1.5">
-              <span className="text-[10px] text-brand-gris font-black uppercase tracking-wider">Modo de Venta</span>
-              <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-2">
+              <span className="text-sm text-gray-500 font-bold uppercase tracking-wider">Modo de Venta</span>
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => handleModalModeChange('pieza')}
                   disabled={isOutOfStock}
-                  className={`py-2 text-center border font-bold text-xs cursor-pointer flex flex-col justify-center items-center transition-all rounded-none ${
+                  className={`py-3.5 text-center border-2 font-bold text-sm cursor-pointer flex flex-col justify-center items-center transition-all rounded-xl ${
                     selectedDetailMode === 'pieza'
-                      ? 'bg-brand-vino text-white border-brand-vino shadow-xs'
-                      : 'bg-white text-brand-oscuro border-brand-dorado/30 hover:border-brand-dorado hover:bg-brand-crema/10'
+                      ? 'bg-[#8c6f4f] text-white border-[#8c6f4f] shadow-md'
+                      : 'bg-white text-gray-700 border-gray-200 hover:border-[#c5a880] hover:bg-[#f5f0eb]'
                   }`}
                 >
-                  <span className="text-[11px]">Por Pieza</span>
-                  <span className={`text-[9px] font-mono mt-0.5 ${selectedDetailMode === 'pieza' ? 'text-brand-dorado' : 'text-brand-vino'}`}>
+                  <span className="text-sm">Por Pieza</span>
+                  <span className={`text-xs font-mono mt-1 ${selectedDetailMode === 'pieza' ? 'text-[#e8d5b7]' : 'text-[#8c6f4f]'}`}>
                     ${product.pricePiece.toFixed(2)} c/u
                   </span>
                 </button>
@@ -177,16 +177,16 @@ export default function ProductDetailModal({
                   type="button"
                   onClick={() => handleModalModeChange('caja')}
                   disabled={isOutOfStock || remainingPieces < product.boxQuantity}
-                  className={`py-2 text-center border font-bold text-xs cursor-pointer flex flex-col justify-center items-center transition-all rounded-none ${
+                  className={`py-3.5 text-center border-2 font-bold text-sm cursor-pointer flex flex-col justify-center items-center transition-all rounded-xl ${
                     selectedDetailMode === 'caja'
-                      ? 'bg-brand-vino text-white border-brand-vino shadow-xs'
+                      ? 'bg-[#8c6f4f] text-white border-[#8c6f4f] shadow-md'
                       : remainingPieces < product.boxQuantity
-                      ? 'bg-brand-crema/10 text-brand-gris/40 border-brand-dorado/10 cursor-not-allowed'
-                      : 'bg-white text-brand-oscuro border-brand-dorado/30 hover:border-brand-dorado hover:bg-brand-crema/10'
+                      ? 'bg-gray-50 text-gray-300 border-gray-100 cursor-not-allowed'
+                      : 'bg-white text-gray-700 border-gray-200 hover:border-[#c5a880] hover:bg-[#f5f0eb]'
                   }`}
                 >
-                  <span className="text-[11px]">Por Caja</span>
-                  <span className={`text-[9px] font-mono mt-0.5 ${selectedDetailMode === 'caja' ? 'text-brand-dorado' : 'text-brand-vino'}`}>
+                  <span className="text-sm">Por Caja</span>
+                  <span className={`text-xs font-mono mt-1 ${selectedDetailMode === 'caja' ? 'text-[#e8d5b7]' : 'text-[#8c6f4f]'}`}>
                     ${product.priceBox.toFixed(2)} c/u ({product.boxQuantity} pzas)
                   </span>
                 </button>
@@ -195,29 +195,29 @@ export default function ProductDetailModal({
 
             {/* Quantity selector & calculation body */}
             {!isInsufficientStockForChoice && (
-              <div className="flex items-center justify-between border-t border-b border-brand-dorado/10 py-3">
+              <div className="flex items-center justify-between border-t border-b border-gray-200 py-4">
                 <div className="space-y-1">
-                  <span className="text-[10px] text-brand-gris font-black uppercase tracking-wider block">Cantidad a Llevar</span>
-                  <span className="text-[9px] text-brand-gris/60 block">Existencias disponibles: {maxQty} {isBox ? 'cajas' : 'piezas'}</span>
+                  <span className="text-sm text-gray-600 font-bold uppercase tracking-wider block">Cantidad a Llevar</span>
+                  <span className="text-xs text-gray-400 block">Disponibles: {maxQty} {isBox ? 'cajas' : 'piezas'}</span>
                 </div>
 
-                <div className="flex items-center gap-1 bg-brand-crema/25 border border-brand-dorado/15 p-1 rounded-none">
+                <div className="flex items-center gap-2 bg-gray-100 border border-gray-200 p-1.5 rounded-xl">
                   <button
                     type="button"
                     onClick={handleModalDecrement}
                     disabled={currentQty <= 1}
-                    className="w-8 h-8 font-black text-sm bg-white hover:bg-brand-crema text-brand-oscuro border border-brand-dorado/20 rounded-none disabled:opacity-50 transition cursor-pointer flex items-center justify-center"
+                    className="w-11 h-11 font-black text-lg bg-white hover:bg-gray-200 text-gray-700 border border-gray-200 rounded-full disabled:opacity-40 transition cursor-pointer flex items-center justify-center"
                   >
                     -
                   </button>
-                  <span className="w-12 text-center font-mono font-black text-sm text-brand-oscuro bg-white h-8 flex items-center justify-center border-t border-b border-brand-dorado/10">
+                  <span className="w-14 text-center font-mono font-black text-xl text-gray-800 bg-white h-11 flex items-center justify-center rounded-full">
                     {currentQty}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleModalIncrement(maxQty)}
                     disabled={currentQty >= maxQty}
-                    className="w-8 h-8 font-black text-sm bg-white hover:bg-brand-crema text-brand-oscuro border border-brand-dorado/20 rounded-none disabled:opacity-50 transition cursor-pointer flex items-center justify-center"
+                    className="w-11 h-11 font-black text-lg bg-white hover:bg-gray-200 text-gray-700 border border-gray-200 rounded-full disabled:opacity-40 transition cursor-pointer flex items-center justify-center"
                   >
                     +
                   </button>
@@ -226,10 +226,10 @@ export default function ProductDetailModal({
             )}
 
             {isInsufficientStockForChoice && !isOutOfStock && (
-              <div className="bg-yellow-50 border border-yellow-400/40 p-2.5 text-center rounded-none font-medium">
-                <span className="text-[10px] text-yellow-800 uppercase font-black block">Límite de Stock Alcanzado</span>
-                <span className="text-[9.5px] text-yellow-750 block mt-0.5 leading-tight">
-                  Las piezas restantes del licor ({remainingPieces} unidades) ya se encuentran cargadas en tu carrito.
+              <div className="bg-amber-50 border border-amber-300 p-3 text-center rounded-xl font-medium">
+                <span className="text-sm text-amber-700 uppercase font-bold block">Límite de Stock Alcanzado</span>
+                <span className="text-xs text-amber-600 block mt-1 leading-relaxed">
+                  Las piezas restantes ({remainingPieces} unidades) ya están en tu carrito.
                 </span>
               </div>
             )}
@@ -238,38 +238,38 @@ export default function ProductDetailModal({
           {/* Pricing aggregates summary */}
           {!isInsufficientStockForChoice && currentQty > 0 && (
             <div className="space-y-3 mt-4">
-              <div className="bg-brand-crema/25 p-3 rounded-none border border-brand-dorado/15 space-y-1 text-xs">
-                <div className="flex justify-between text-brand-gris">
-                  <span>Subtotal:</span>
-                  <span className="font-mono font-bold">${calculation.subtotal.toFixed(2)}</span>
+              <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-2 text-sm">
+                <div className="flex justify-between text-gray-500">
+                  <span className="font-medium">Subtotal:</span>
+                  <span className="font-mono font-bold text-gray-700">${calculation.subtotal.toFixed(2)}</span>
                 </div>
                 {calculation.discount > 0 && (
-                  <div className="flex justify-between text-red-600 font-bold">
-                    <span className="flex items-center gap-1 text-[9px] uppercase tracking-wide">
-                      <Sparkles className="w-3.5 h-3.5 fill-red-100" />
+                  <div className="flex justify-between text-[#8c6f4f] font-bold">
+                    <span className="flex items-center gap-1.5 text-xs uppercase tracking-wide">
+                      <Sparkles className="w-4 h-4 fill-[#f5e6d3]" />
                       Descuento ({calculation.promo?.discountPercentage}%):
                     </span>
                     <span className="font-mono">-${calculation.discount.toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-brand-oscuro border-t border-brand-dorado/10 pt-1.5 mt-1.5 font-bold text-sm">
+                <div className="flex justify-between text-gray-800 border-t border-gray-200 pt-2 mt-2 font-bold text-lg">
                   <span>Total Neto:</span>
-                  <span className="font-mono text-brand-vino">${calculation.total.toFixed(2)}</span>
+                  <span className="font-mono text-[#7a5c3e] text-xl">${calculation.total.toFixed(2)}</span>
                 </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={() => setSelectedDetailProduct(null)}
-                  className="flex-1 py-2 text-center bg-brand-crema hover:bg-brand-crema/70 border border-brand-dorado/30 text-brand-oscuro text-xs font-black uppercase tracking-wider rounded-none transition cursor-pointer"
+                  className="flex-1 py-3 text-center bg-gray-100 hover:bg-gray-200 border border-gray-200 text-gray-600 text-sm font-bold uppercase tracking-wider rounded-xl transition cursor-pointer"
                 >
-                  Cancelar
+                  Cerrar
                 </button>
                 <button
                   type="button"
                   onClick={() => handleAddToCartFromModal(product, selectedDetailMode, currentQty)}
-                  className="flex-1 py-2 text-center bg-brand-vino hover:bg-brand-vino-vivo border-b border-brand-vino-vivo text-brand-dorado text-xs font-black uppercase tracking-wider rounded-none shadow transition cursor-pointer"
+                  className="flex-1 py-3 text-center bg-[#7a5c3e] hover:bg-[#5c4033] text-white text-sm font-bold uppercase tracking-wider rounded-xl shadow-lg transition cursor-pointer"
                 >
                   Agregar a la Caja
                 </button>
@@ -282,9 +282,9 @@ export default function ProductDetailModal({
               <button
                 type="button"
                 onClick={() => setSelectedDetailProduct(null)}
-                className="w-full py-2.5 text-center bg-brand-vino hover:bg-brand-vino-vivo text-brand-dorado text-xs font-black uppercase tracking-wider rounded-none shadow transition cursor-pointer"
+                className="w-full py-3 text-center bg-gray-600 hover:bg-gray-700 text-white text-sm font-bold uppercase tracking-wider rounded-xl shadow transition cursor-pointer"
               >
-                Cerrar Ventana
+                Cerrar
               </button>
             </div>
           )}

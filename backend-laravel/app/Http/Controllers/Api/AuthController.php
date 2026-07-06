@@ -36,10 +36,7 @@ class AuthController extends Controller
             ], 401);
         }
 
-        // Update last access timestamp
-        DB::table('users')->where('id', $user->id)->update([
-            'ultimo_acceso' => now(),
-        ]);
+        // NOTE: ultimo_acceso update removed to avoid extra round-trip to remote DB on every login
 
         return response()->json([
             'success'  => true,

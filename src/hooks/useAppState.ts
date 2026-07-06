@@ -62,12 +62,20 @@ export function useAppState() {
     }
   }, [activeView, activeCashSession]);
 
-  // Fetch initial data from the Laravel API on mount
+  // Fetch initial data from the Laravel API on mount — all in parallel
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
-        // Fetch products
-        const dbProducts = await apiClient.get<any[]>('products');
+        const [dbProducts, dbPromotions, dbClients, dbSales, dbPending, dbSettings] = await Promise.all([
+          apiClient.get<any[]>('products').catch(() => null),
+          apiClient.get<any[]>('promotions').catch(() => null),
+          apiClient.get<any[]>('clients').catch(() => null),
+          apiClient.get<any[]>('sales').catch(() => null),
+          apiClient.get<any[]>('pending-tickets').catch(() => null),
+          apiClient.get<any>('settings').catch(() => null),
+        ]);
+
+        // Map products
         if (dbProducts && dbProducts.length > 0) {
           const mappedProducts: Product[] = dbProducts.map((p: any) => ({
             id: p.id.toString(),
@@ -86,8 +94,7 @@ export function useAppState() {
           localStorage.setItem('delicia_products', JSON.stringify(mappedProducts));
         }
 
-        // Fetch promotions
-        const dbPromotions = await apiClient.get<any[]>('promotions');
+        // Map promotions
         if (dbPromotions && dbPromotions.length > 0) {
           const mappedPromotions: Promotion[] = dbPromotions.map((p: any) => ({
             id: p.id.toString(),
@@ -103,8 +110,7 @@ export function useAppState() {
           localStorage.setItem('delicia_promotions', JSON.stringify(mappedPromotions));
         }
 
-        // Fetch clients
-        const dbClients = await apiClient.get<any[]>('clients');
+        // Map clients
         if (dbClients && dbClients.length > 0) {
           const mappedClients: Client[] = dbClients.map((c: any) => ({
             id: c.id.toString(),
@@ -120,8 +126,7 @@ export function useAppState() {
           localStorage.setItem('delicia_clients', JSON.stringify(mappedClients));
         }
 
-        // Fetch sales
-        const dbSales = await apiClient.get<any[]>('sales');
+        // Map sales
         if (dbSales) {
           const mappedSales: SaleRecord[] = dbSales.map((s: any) => ({
             id: s.id.toString(),
@@ -151,8 +156,7 @@ export function useAppState() {
           localStorage.setItem('delicia_sales', JSON.stringify(mappedSales));
         }
 
-        // Fetch pending tickets
-        const dbPending = await apiClient.get<any[]>('pending-tickets');
+        // Map pending tickets
         if (dbPending) {
           const mappedPending: PendingTicket[] = dbPending.map((t: any) => {
             const parsedCart = t.items.map((it: any) => ({
@@ -195,8 +199,7 @@ export function useAppState() {
           localStorage.setItem('delicia_pending_tickets', JSON.stringify(mappedPending));
         }
 
-        // Fetch settings
-        const dbSettings = await apiClient.get<any>('settings');
+        // Apply settings
         if (dbSettings && Object.keys(dbSettings).length > 0) {
           if (dbSettings.ticketBusinessName) setTicketBusinessName(dbSettings.ticketBusinessName);
           if (dbSettings.ticketExpeditedIn) setTicketExpeditedIn(dbSettings.ticketExpeditedIn);
@@ -556,8 +559,8 @@ export function useAppState() {
       }
     });
 
-    // Close the modal
-    setSelectedDetailProduct(null);
+    // Reset quantity to 1 after adding (keep modal open)
+    setSelectedDetailQty(1);
   }, [getQtyInCartPieces, promotions, showError]);
 
   // Helper to calculate pricing dynamics for the detail modal
@@ -784,8 +787,8 @@ export function useAppState() {
         return;
       }
 
-      // Ignore helper keys (Shift, Alt, Control, etc.)
-      if (e.key.length !== 1) return;
+      // Ignore helper keys (Shift, Alt, Control, etc.) and guard against undefined e.key
+      if (!e.key || e.key.length !== 1) return;
 
       // If user is focused on a text input, only collect keys if they are inputted at high scanner speeds (< 40ms)
       if (isInput && timeDiff > 40) {
@@ -1064,34 +1067,31 @@ export function useAppState() {
         localStorage.setItem('delicia_logged_user_id', res.user.id.toString());
         localStorage.setItem('delicia_logged_role', res.user.role);
 
-        // Check active session immediately to determine target view
+        // Run cash session check AND the 1.2s modal animation SIMULTANEOUSLY (in parallel)
+        const [session] = await Promise.all([
+          apiClient.get<CashSession | null>(`cash-sessions/active?user_id=${res.user.id}`)
+            .catch((err) => { console.error('[handleLogin] Active session check error:', err); return null; }),
+          new Promise(resolve => setTimeout(resolve, 1200))   // modal animation window
+        ]);
+
         let targetView: 'dashboard' | 'venta' = 'venta';
-        try {
-          const session = await apiClient.get<CashSession | null>(`cash-sessions/active?user_id=${res.user.id}`);
-          if (session && session.status === 'open') {
-            localStorage.setItem('delicia_active_cash_session', JSON.stringify(session));
-            targetView = res.user.role === 'admin' ? 'dashboard' : 'venta';
-          }
-        } catch (err) {
-          console.error('[handleLogin] Active session check error:', err);
+        if (session && (session as CashSession).status === 'open') {
+          localStorage.setItem('delicia_active_cash_session', JSON.stringify(session));
+          targetView = res.user.role === 'admin' ? 'dashboard' : 'venta';
         }
 
-        // Schedule states updates in the background after 1.8 seconds
-        setTimeout(() => {
-          setCurrentUser(res.user.name);
-          setCurrentUserId(res.user.id);
-          setStrictMode(res.user.role !== 'admin');
-          setTicketAttendant(res.user.name);
+        // Apply state after parallel phase completes
+        setCurrentUser(res.user.name);
+        setCurrentUserId(res.user.id);
+        setStrictMode(res.user.role !== 'admin');
+        setTicketAttendant(res.user.name);
 
-          const savedSession = localStorage.getItem('delicia_active_cash_session');
-          if (savedSession) {
-            setActiveCashSession(JSON.parse(savedSession));
-          }
+        const savedSession = localStorage.getItem('delicia_active_cash_session');
+        if (savedSession) {
+          setActiveCashSession(JSON.parse(savedSession));
+        }
 
-          setActiveView(targetView);
-        }, 1800);
-
-        // Resolve the promise immediately so that the LoginView can show its success modal instantly
+        setActiveView(targetView);
         return true;
       }
     } catch (err: any) {
@@ -1146,7 +1146,8 @@ export function useAppState() {
       if (res && res.success) {
         setActiveCashSession(null);
         localStorage.removeItem('delicia_active_cash_session');
-        showError(`Caja cerrada exitosamente. Faltante/Sobrante: $${(res.session.difference ?? 0).toFixed(2)}`);
+        const diff = parseFloat(String(res.session.difference ?? 0)) || 0;
+        showError(`Caja cerrada exitosamente. Faltante/Sobrante: $${diff.toFixed(2)}`);
         handleLogout();
         setShowCashCloseModal(false);
         return true;
