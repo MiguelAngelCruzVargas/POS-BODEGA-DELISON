@@ -9,3 +9,4 @@ coverage/
 .mimocode/
 credenciales.txt
 composer.phar
+backend-laravel/
